@@ -12,9 +12,9 @@
 ~ Copyright (C) OpenMRS, LLC.  All Rights Reserved.
 -->
 <htmlform id="mh-assessment" class="simple-form-ui"
-          formUuid="cb4fca1f-ae90-4e0a-a75d-13a8859feb66" htmlformUuid="f27973ce-ced0-4105-a533-e13cc23a02f3"
-          formName="Mental Health Assessment V2" formEncounterType="a8584ab8-cc2a-11e5-9956-625662870761"
-          formVersion="2.0">
+          formUuid="61a99873-2ce6-4c37-97bf-6db910b17953" htmlformUuid="fad06ea6-fafb-4d0d-a448-341190ff89ef"
+          formName="Mental Health Assessment V3" formEncounterType="a8584ab8-cc2a-11e5-9956-625662870761"
+          formVersion="3.0">
 	<postSubmissionAction class="org.openmrs.module.pihcore.htmlformentry.action.ApplyDispositionAction" />
 
     <translations defaultLocale="fr">
@@ -754,7 +754,7 @@
                 <div id="delusionSpecify" >
         <p>
             <label>
-                <uimessage code="pihcore.mentalhealth.delusion.specify" />
+                <uimessage code="zl.pastMedicalHistory.specifyLabel" />
             </label>
 
             <obs id="delusionDetails"
@@ -815,7 +815,7 @@
 				</p>
                   <div id="affectSpecify" >
                         <label>
-                             <uimessage code="pihcore.mentalhealth.delusion.specify" />
+                             <uimessage code="zl.pastMedicalHistory.specifyLabel" />
                         </label>
                         <span >
                            <obs conceptId="PIH:GENERAL FREE TEXT" id="affectDetails" />  

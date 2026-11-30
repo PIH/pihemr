@@ -1,0 +1,1828 @@
+<!--
+~ The contents of this file are subject to the OpenMRS Public License
+~ Version 1.0 (the "License"); you may not use this file except in
+~ compliance with the License. You may obtain a copy of the License at
+~ http//license.openmrs.org
+~
+~ Software distributed under the License is distributed on an "AS IS"
+~ basis, WITHOUT WARRANTY OF ANY KIND, either express or implied. See the
+~ License for the specific language governing rights and limitations
+~ under the License.
+~
+~ Copyright (C) OpenMRS, LLC.  All Rights Reserved.
+-->
+<htmlform id="mh-assessment" class="simple-form-ui"
+          formUuid="cb4fca1f-ae90-4e0a-a75d-13a8859feb66" htmlformUuid="f27973ce-ced0-4105-a533-e13cc23a02f3"
+          formName="Mental Health Assessment V2" formEncounterType="a8584ab8-cc2a-11e5-9956-625662870761"
+          formVersion="2.0">
+	<postSubmissionAction class="org.openmrs.module.pihcore.htmlformentry.action.ApplyDispositionAction" />
+
+    <translations defaultLocale="fr">
+		<code name="yes">
+			<variant locale="en" value="yes" />
+			<variant locale="fr" value="oui" />
+		</code>
+		<code name="no">
+			<variant locale="en" value="no" />
+			<variant locale="fr" value="non" />
+		</code>
+		<code name="permonth">
+			<variant locale="en" value="per month" />
+			<variant locale="fr" value="par mois" />
+		</code>
+	</translations>
+	<style type="text/css">
+
+		#autism, #psychosis, #bipolar, #depression{
+            margin-left:20px;
+            background-color:#d4e3fa;
+            border-radius: 5px;
+		}
+
+		<!-- My custom css -->
+		#radio_button_container {
+		display:flex;
+		gap:50px;
+		justify-content:space-between;
+		}
+		
+		.simple-form-ui input {
+		    min-width: 80%
+		}
+		
+		form fieldset {
+            min-width: 90%;
+            display: block;
+		}
+		
+		textarea {
+		width: 95%;
+		}
+		
+		/* line 56, ../../../compass/sass/dispensing.scss */
+		fieldset.medication2 p.inline2 select {
+		width: 100px;
+		}
+		/* line 61, ../../../compass/sass/dispensing.scss */
+		fieldset.medication2 .select-arrow2 {
+		overflow: hidden;
+		}
+		/* line 64, ../../../compass/sass/dispensing.scss */
+		fieldset.medication2 .select-arrow2:after {
+		margin-top: 0;
+		}
+		/* line 68, ../../../compass/sass/dispensing.scss */
+		fieldset.medication2 .select-arrow2 select {
+		min-width: 0;
+		min-width: 70px;
+		padding-right: 19px;
+		padding-left: 5px;
+		}
+		/* line 76, ../../../compass/sass/dispensing.scss */
+		fieldset.medication2 .doseInput2 {
+		display: inline-block;
+		vertical-align: top;
+		}
+		/* line 80, ../../../compass/sass/dispensing.scss */
+		fieldset.medication2 .doseInput2 input, fieldset.medication .doseInput2 select {
+		display: inline;
+		min-width: 0;
+		}
+		/* line 85, ../../../compass/sass/dispensing.scss */
+		fieldset.medication2 .doseInput2 input {
+		display: block;
+		width: 50px;
+		}
+		/* line 90, ../../../compass/sass/dispensing.scss */
+		fieldset.medication2 .doseInput2 select {
+		width: 70px;
+		}
+		
+		.simple-form-ui input {
+		min-width: unset;
+		}
+
+		.simple-form-ui select {
+		min-width: unset;
+		}
+
+		.side-by-side input[type="radio"] {
+			float: none;
+			display: inline-block;
+		}
+	</style>
+	<ifMode mode="VIEW" include="false">
+		<script type="text/javascript">
+			// add validation handler to the HTML form
+			htmlForm.getBeforeValidation().push( function() {
+				var valid = true;
+				
+				// validate that if a disposition has been selected, all the fields associated with that disposition have also been filled out
+				jq('#disposition .field-error').first().html('').hide(); // hide any previous error
+				
+				if (jq('#disposition select:first').val() != '' &amp;&amp;
+					(jq('#disposition select:visible').is(function() { return jq(this).val() == ''; })
+					|| jq('#disposition input:visible').is(function() { return jq(this).val() == ''; }))) {
+						jq('#disposition .field-error').first().append('<uimessage code="pihcore.errors.fieldsAssociatedWithDisposition" />').show();
+						valid = false;
+				}
+				return valid;
+			});
+			
+			jq(function() {
+			
+				// return appointment date can never be before encounter date
+				var setMinReturnVisitDate = function () {
+				
+					var returnVisitDate = getValue('return-visit-date.value');				
+					getField('return-visit-date.value').datepicker('option', 'minDate',
+					getField('encounterDate.value').datepicker('getDate'));
+					
+					if (returnVisitDate &amp;&amp; returnVisitDate != getValue('return-visit-date.value')) {
+						setValue('return-visit-date.value',''); // reset return visit date if change to encounter date makes it invalid
+						alert('<uimessage code="pihcore.mentalhealth.returnVisitDateResetWarning" />');			
+					}			
+				}
+				
+				getField('encounterDate.value').change(setMinReturnVisitDate);
+				
+				setMinReturnVisitDate();
+				
+				jq('.medication-checkbox &gt; input:checkbox').each(function(idx, it){
+					if(jq(it).not(':checked')){
+						jq(it).closest("td").siblings().find(":input").each(function(i, el) {
+							jq(el).attr("disabled", "disabled");
+						});
+					}
+				
+					jq(it).change(function(){
+						if(jq(this).is(':checked')) {
+							jq(this).closest("td").siblings().find(":input").each(function(i, el) {
+								jq(el).removeAttr("disabled");
+							});
+						} else {
+							jq(this).closest("td").siblings().find(":input").each(function(i, el) {
+								jq(el).val('').attr("disabled", "disabled");
+							});
+						}
+					});
+				});
+				
+				jq('#disposition select:first').change(function() {
+					jq('#disposition .field-error').first().html('').hide(); // hide any previous error if disposition is changed
+				});
+
+				var currentEncounterDate = new Date();
+				const encounterDate = '<lookup expression="encounter.getEncounterDatetime().getTime()"/>';
+				if (typeof encounterDate !== "undefined" &amp;&amp; encounterDate !== null &amp;&amp; (encounterDate.length > 0)) {
+	                currentEncounterDate = new Date(+encounterDate);
+	            } else {
+	                // look for the encounterDate datepicker widget
+	                var encounterDateValue = jq("#encounterDate .hasDatepicker");
+	                if (encounterDateValue) {
+	                  var getDate = encounterDateValue.datepicker('getDate');
+	                  if (getDate) {
+	                    currentEncounterDate = new Date(getDate);
+	                  }
+	                }
+	            }	            	            
+			
+				validateEstimatedDeliveryDate("estimatedDeliveryDate", currentEncounterDate, '<uimessage code="pihcore.errors.eddField.invalidDate" />');
+				eddCannotBeOlderThanTwoWeeks("estimatedDeliveryDate", currentEncounterDate, '<uimessage code="pihcore.errors.eddField.twoWeeksOlder" />');
+			});
+		</script>
+	</ifMode>
+	<ifMode mode="VIEW">
+	<script type="text/javascript">
+		jq(function() {
+
+		// Check if the URL contains overview parameter
+			const urlContainsOverviewParam = window.location.href.includes('overview');
+			if (urlContainsOverviewParam) {
+				// Iterate through each collapsible-content element
+				jq('.collapsible-content').each(function () {
+				const content = jq(this);
+				// Check if any checkboxes inside are checked
+				if (content.find('.value').length > 0) {
+					content.addClass('open'); // Add the open class
+					content.css('max-height', content[0].scrollHeight + 'px'); 
+				}
+				});
+			}
+		})
+	</script>
+	</ifMode>
+	<div class="print-form-datestamps" style="display:none">
+		<p>
+			<uimessage code="created_on" />
+			:
+			<lookup complexExpression="$form.dateCreated" />
+		</p>
+		<p>
+			<uimessage code="last_updated_on" />
+			:
+			<lookup complexExpression="$form.dateChanged" />
+		</p>
+		<p>
+			<uimessage code="printed_on" />
+			:
+			<lookup complexExpression="$formGeneratedDatetime" />
+		</p>
+	</div>
+	<ifMode mode="VIEW" include="false">
+		<h2>
+			<label>
+				<uimessage code="pihcore.mentalhealth.title" />
+			</label>
+		</h2>
+		<!-- users with retroConsultNote privilege can edit provider, location, and date for both retro and active visits -->
+		<includeIf velocityTest="$user.hasPrivilege('Task: emr.retroConsultNote')">
+			<div id="who-when-where">
+				<p id="who">
+					<label>
+						<uimessage code="emr.dataClerk.required" />
+					</label>
+					<span>
+						<!-- ToDo:  Add and change encounter_role -->
+						<encounterProviderAndRole default="currentUser" encounterRole="cbfe0b9d-9923-404c-941b-f048adc8cdc0" required="true" />
+					</span>
+				</p>
+				<p id="who">
+					<label>
+						<uimessage code="emr.psychologue.required" />
+					</label>
+					<span>
+						<!-- ToDo:  Add and change encounter_role -->
+						<encounterProviderAndRole encounterRole="deb99a5a-1cab-44d4-8a4c-631186ba863d" providerRoles="62fbeae3-4e6f-4c35-8705-f3de10ab5b87" required="true" />
+					</span>
+				</p>
+				<p id="who">
+					<label>
+						<uimessage code="ui.i18n.ProviderRole.name.556ceee6-d899-43d4-a98b-7973ebc85b75" />
+					</label>
+					<span>
+						<!-- ToDo:  Add and change encounter_role -->
+						<encounterProviderAndRole encounterRole="4f10ad1a-ec49-48df-98c7-1391c6ac7f05" providerRoles="556ceee6-d899-43d4-a98b-7973ebc85b75" />
+					</span>
+				</p>
+				<p id="where">
+					<label>
+						<uimessage code="emr.locationRequired" />
+					</label>
+					<span>
+						<encounterLocation default="SessionAttribute:emrContext.sessionLocationId" tags="Consult Note Location" />
+					</span>
+				</p>
+				<p id="when">
+					<label>
+						<uimessage code="emr.patientDashBoard.date" />
+					</label>
+					<span>
+						<encounterDate id="encounterDate" default="now" />
+					</span>
+				</p>
+			</div>
+		</includeIf>
+		<!-- users with retroConsultNoteThisProviderOnly can edit location and date (but not provider) for retro visits -->
+		<includeIf velocityTest="$user.hasPrivilege('Task: emr.retroConsultNoteThisProviderOnly') and !($user.hasPrivilege('Task: emr.retroConsultNote')) and (!$visit.open)">
+			<div style="display:none">
+				<!-- ToDo:  Add and change encounter_role -->
+				<encounterProviderAndRole default="currentUser" encounterRole="4f10ad1a-ec49-48df-98c7-1391c6ac7f05" required="true" />
+			</div>
+			<div id="who-when-where">
+				<p id="who">
+					<label>
+						<uimessage code="emr.patientDashBoard.provider" />
+					</label>
+					<span>
+						<lookup expression="user.person.personName" />
+					</span>
+				</p>
+				<p id="where">
+					<label>
+						<uimessage code="emr.locationRequired" />
+					</label>
+					<span>
+						<encounterLocation default="SessionAttribute:emrContext.sessionLocationId" tags="Consult Note Location" />
+					</span>
+				</p>
+				<p id="when">
+					<label>
+						<uimessage code="emr.patientDashBoard.date" />
+					</label>
+					<span>
+						<encounterDate id="encounterDate" default="now" />
+					</span>
+				</p>
+			</div>
+		</includeIf>
+		<!-- all users that don't have either retro privilege, or those with retro-this-provider-only but with an active visit, can only edit location -->
+		<includeIf velocityTest="(!$user.hasPrivilege('Task: emr.retroConsultNoteThisProviderOnly') and !$user.hasPrivilege('Task: emr.retroConsultNote')) or ($user.hasPrivilege('Task: emr.retroConsultNoteThisProviderOnly') and !$user.hasPrivilege('Task: emr.retroConsultNote') and $visit.open)">
+			<div style="display:none">
+				<encounterProviderAndRole default="currentUser" encounterRole="4f10ad1a-ec49-48df-98c7-1391c6ac7f05" required="true" />
+				<encounterDate id="encounterDate" default="now" />
+			</div>
+			<div id="who-when-where">
+				<table id="who-where-when-view">
+					<tr>
+						<td>
+							<label>
+								<uimessage code="emr.patientDashBoard.provider" />
+							</label>
+							<span>
+								<lookup complexExpression="#if($encounter) $ui.format($encounter.provider) #else $ui.format($user.person) #end" />
+							</span>
+						</td>
+						<td>
+							<label>
+								<uimessage code="emr.locationRequired" />
+							</label>
+							<span>
+								<encounterLocation default="SessionAttribute:emrContext.sessionLocationId" tags="Consult Note Location" />
+							</span>
+						</td>
+						<td>
+							<label>
+								<uimessage code="emr.patientDashBoard.date" />
+							</label>
+							<span>
+								<lookup complexExpression="#if($encounter) $ui.format($fn.startOfDay($encounter.encounterDatetime)) #else $ui.format($fn.startOfDay($formGeneratedDatetime)) #end" />
+							</span>
+						</td>
+					</tr>
+				</table>
+			</div>
+		</includeIf>
+	</ifMode>
+	<!-- The form -->
+	<section id="mh_refer" sectionTag="fieldset" headerTag="legend" headerStyle="title" headerCode="pihcore.mentalhealth.referral">
+		<!-- Program enrollment -->
+		<enrollInProgram programId="Mental Health" locationTag="Program Location" />
+		<div class="section-container">
+			<div class="two-columns" id="radio_button_container">
+				<div class="col">
+					<p>
+						<label>
+							<uimessage code="pihcore.mentalhealth.referredBy" />
+						</label>
+						<obs id="referral" conceptId="PIH:Role of referring person" style="radio" answerConceptIds="PIH:Teacher,PIH:TRADITIONAL HEALER,PIH:VILLAGE HEALTH WORKER,PIH:11783,CIEL:978,PIH:Other medical service,PIH:OTHER" answerSeparator="">
+							<controls>
+								<when value="PIH:OTHER" thenDisplay="#other_refferal" />
+							</controls>
+						</obs>
+						<div id="other_refferal">
+							<obs conceptId="PIH:6421" />
+						</div>
+					</p>
+					<p>
+						<label>
+							<uimessage code="pihcore.mentalhealth.if.other.service" />
+						</label>
+						<obs id="if_other" conceptId="PIH:7454" style="radio" answerConceptIds="CIEL:160473,CIEL:160449,CIEL:165019,CIEL:5622" answerCodes="pihcore.location.ed,pihcore.location.surgery,pihcore.location.intMed,pihcore.other" answerSeparator="">
+							<controls>
+								<when value="CIEL:5622" thenDisplay="#other" />
+							</controls>
+						</obs>
+						<div id="other">
+							<obs conceptId="PIH:15027" />
+						</div>
+					</p>
+				</div>
+				<div class="col">
+					<p>
+						<label>
+							<uimessage code="pihcore.mentalhealth.internalReferredBy" />
+							:
+						</label>
+						<obs id="role" conceptId="PIH:Type of referral role" style="radio" answerConceptIds="PIH:DOCTOR,PIH:NURSE,PIH:SOCIAL WORKER SERVICE,PIH:13439,PIH:OTHER" answerSeparator="">
+							<controls>
+								<when value="PIH:OTHER" thenDisplay="#other_role" />
+							</controls>
+						</obs>
+						<div id="other_role">
+							<obs conceptId="PIH:14415" />
+						</div>
+					</p>
+				</div>
+				<br />
+				<br />
+			</div>
+			<hr />
+			<!-- Visit Type -->
+			<div class="two-columns" id="radio_button_container">
+				<div class="col">
+					<p>
+						<label>
+							<uimessage code="pihcore.mentalhealth.visitType" />
+						</label>
+						<obs id="visit_type" conceptId="CIEL:164181" style="radio" answerConceptIds="CIEL:164180,PIH:7383,PIH:14988" answerCodes="pihcore.mentalhealth.newVisit,pihcore.mentalhealth.ReEvaluation,pihcore.mentalhealth.MedicationRenewal" answerSeparator="" />
+					</p>
+				</div>
+				<div class="col">
+					<p>
+						<label>
+							<uimessage code="pih.app.mental.health.consultationMethod" />
+						</label>
+						<obs conceptId="PIH:3589" style="radio" answerConceptIds="CIEL:166997,CIEL:167410" answerCodes="pih.app.mental.health.phoneCon,pih.app.mental.health.clinicalCon" answerSeparator="" />
+					</p>
+				</div>
+			</div>
+			<br />
+			<div class="col">
+				<p>
+					<label>
+						<uimessage code="pihcore.chiefComplaint.title" />
+					</label>
+					<obs conceptId="PIH:10137" />
+				</p>
+			</div>
+			<hr />
+			<div class="one-columns" id="radio_button_container">
+				<div class="col">
+					<p class="side-by-side">
+						<label>
+							<uimessage code="pih.app.mental.health.new.patient" />
+						</label>
+						<obs conceptId="CIEL:164144" style="radio"
+							 answerConceptIds="CIEL:1065,CIEL:1066" answerCodes="yes,no"
+							 answerSeparator="" />
+					</p>
+				</div>
+			</div>
+			<hr />
+			<div class="two-columns" id="radio_button_container">
+				<div class="col">
+					<p class="side-by-side">
+						<label>
+							<uimessage code="pih.app.chw.for.mental.health" />
+						</label>
+						<obs conceptId="PIH:14991" style="radio"
+							 answerConceptIds="CIEL:1065,CIEL:1066" answerCodes="yes,no"
+							 answerSeparator="" />
+					</p>
+				</div>
+				<div class="col">
+					<p class="side-by-side">
+						<label>
+							<uimessage code="pih.app.mental.health.patient.relapse" />
+						</label>
+						<obs conceptId="CIEL:1688" style="radio"
+							 answerConceptIds="CIEL:1065,CIEL:1066" answerCodes="yes,no"
+							 answerSeparator="" />
+					</p>
+				</div>
+			</div>
+			<hr />
+			<div class="two-columns" id="radio_button_container">
+				<!-- Hospitalization -->
+				<div class="col">
+					<p class="side-by-side">
+						<label>
+							<uimessage code="pihcore.ncd.plan.hospitalized" />
+						</label>
+						<br/>
+						<obs id="hospitalQ" conceptId="CIEL:976" style="radio"
+							 answerConceptIds="PIH:YES,PIH:NO" answerCodes="yes,no" answerSeparator="" >
+							<controls>
+								<when value="PIH:YES" thenDisplay="#hospitalReason" />
+							</controls>
+						</obs>
+						<br/>
+						<div id="hospitalReason">
+							<obs conceptId="CIEL:162879" labelCode="pihcore.reasonHospitalized" />
+						</div>
+					</p>
+					<p>
+						<obs conceptId="PIH:TYPE OF PATIENT" answerConceptId="PIH:INPATIENT HOSPITALIZATION" style="checkbox" answerCode="pihcore.currentHospitalization" answerSeparator="" />
+					</p>
+				</div>
+				<div class="col">
+					<p class="radio">
+						<label>
+							<uimessage code="pihcore.ncd.plan.appt" />
+						</label>
+						<obs conceptId="PIH:Appearance at appointment time" style="radio" answerConceptIds="PIH:12718,PIH:YES,PIH:Between 1 and 7,PIH:More than 7" answerCodes="pihcore.meds.7DaysorMoreEarly,yes,pihcore.meds.late1to7Days,pihcore.meds.late7orMoreDays" answerSeparator="" />
+					</p>
+				</div>
+			</div>
+			<br />
+		</div>
+	</section>
+	<section id="mh_scores" sectionTag="fieldset" headerTag="legend" headerStyle="title" headerCode="pihcore.mentalhealth.scores">
+		<div class="section-container">
+			<!--
+			ToDo:  Add later with UHM-4171
+			<label>
+			<uimessage code="pihcore.mentalhealth.depressionScreening"/>
+			</label>
+			
+			<obs conceptId="CIEL:165554" style="checkbox"
+			answerConceptId="CIEL:165536"
+			answerCode="pihcore.mentalhealth.sadOrDepressed" />
+			<obs conceptId="CIEL:165554" style="checkbox"
+			answerConceptId="CIEL:165537"
+			answerCode="pihcore.mentalhealth.lostInterest" />
+			<obs conceptId="CIEL:165554" style="checkbox"
+			answerConceptId="CIEL:165538"
+			answerCode="pihcore.mentalhealth.suspDepression" />
+			
+			<br/>
+			-->
+			<div class="col">
+				<label>
+					<uimessage code="pihcore.mentalhealth.zldsi" />
+					:
+				</label>
+				<span class="small">
+					<obs conceptId="CIEL:163225" />
+				</span>
+				<label>
+					<uimessage code="pihcore.mentalhealth.cesd" />
+					:
+				</label>
+				<span class="small">
+					<obs conceptId="CIEL:163228" />
+				</span>
+				<label>
+					<uimessage code="pihcore.mentalhealth.psc35" />
+					:
+				</label>
+				<span class="small">
+					<obs conceptId="CIEL:165534" />
+				</span>
+				<label>
+					<uimessage code="pihcore.mentalhealth.pcl" />
+					:
+				</label>
+				<span class="small">
+					<obs conceptId="CIEL:165535" />
+				</span>
+				<br />
+				<label>
+					<uimessage code="pihcore.mentalhealth.cgis" />
+					:
+				</label>
+				<span class="small">
+					<obs conceptId="CIEL:163222" />
+				</span>
+				<label>
+					<uimessage code="pihcore.mentalhealth.cgii" />
+					:
+				</label>
+				<span class="small">
+					<obs conceptId="CIEL:163223" />
+				</span>
+				<label>
+					<uimessage code="pihcore.mentalhealth.cgie" />
+					:
+				</label>
+				<span class="small">
+					<obs conceptId="CIEL:163224" />
+				</span>
+			</div>
+		</div>
+		<br />
+		<div class="section-container">
+			<!-- NOTE:  WHODAS required for 18+ -->
+			<div class="col">
+				<p>
+					<includeIf velocityTest="$patient.age > 17">
+						<label>
+							<uimessage code="pihcore.mentalhealth.whodas" />
+							(
+							<uimessage code="emr.formValidation.messages.requiredField.label" />
+							):
+						</label>
+						<span class="small">
+							<obs conceptId="CIEL:163226" required="true" />
+						</span>
+					</includeIf>
+					<includeIf velocityTest="$patient.age &lt; 18 || (! $patient.age)">
+						<label>
+							<uimessage code="pihcore.mentalhealth.whodas" />
+							:
+						</label>
+						<span class="small">
+							<obs conceptId="CIEL:163226" />
+						</span>
+					</includeIf>
+				</p>
+				<p>
+					<label>
+						<uimessage code="pihcore.mentalhealth.difficultDays" />
+						:
+					</label>
+					<span class="small">
+						<obs conceptId="PIH:Days with difficulties in past month" />
+					</span>
+				</p>
+				<p>
+					<label>
+						<uimessage code="pihcore.mentalhealth.nonFunctioningDays" />
+						:
+					</label>
+					<span class="small">
+						<obs conceptId="PIH:Days without usual activity in past month" />
+					</span>
+				</p>
+				<p>
+					<label>
+						<uimessage code="pihcore.mentalhealth.reducedFunctionDays" />
+						:
+					</label>
+					<span class="small">
+						<obs conceptId="PIH:Days with less activity in past month" />
+					</span>
+				</p>
+			</div>
+		</div>
+		<br />
+		<div class="section-container">
+			<p class="side-by-side">
+				<label>
+					<uimessage code="pihcore.mentalhealth.aims" />
+					:
+				</label>
+				<obs conceptId="CIEL:163227" style="radio"/>
+			</p>
+
+			<label>
+				<uimessage code="pihcore.mentalhealth.epilepsySeizureFrequency" />
+				:
+			</label>
+			<obsgroup groupingConceptId="CIEL:161245">
+				<span class="small">
+					<obs conceptId="PIH:6797" />
+					<uimessage code="permonth" />
+				</span>
+			</obsgroup>
+		</div>
+	</section>
+
+	<!-- Mental Status -->
+	<section id="mh_scores" sectionTag="fieldset" headerTag="legend" headerStyle="title" headerCode="pihcore.status">
+		<div class="section-container" id="radio_button_container">
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.generalAppearance" />
+					</label>
+					<br/>
+					<obs conceptId="CIEL:167092" style="radio"
+						 answerConceptIds="PIH:NORMAL,PIH:ABNORMAL" answerCodes="pihcore.normal.lc,pihcore.abnormal.lc" />
+				</p>
+			</div>
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.speech" />
+					</label>
+					<br/>
+					<obs conceptId="CIEL:167201" style="radio"
+						 answerConceptIds="PIH:NORMAL,PIH:ABNORMAL" answerCodes="pihcore.normal.lc,pihcore.abnormal.lc" />
+				</p>
+			</div>
+		</div>
+		<div class="section-container" id="radio_button_container">
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.cognitive" />
+					</label>
+					<br/>
+					<!-- replaced CIEL:110434 with PIH:20722 with normal and abnormal-->
+					<obs conceptId="PIH:20722" style="radio"
+						 answerConceptIds="PIH:NORMAL,PIH:ABNORMAL" answerCodes="pihcore.normal.lc,pihcore.abnormal.lc" />
+				</p>
+			</div>
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.mentalhealth.mood" />
+					</label>
+					<br/>
+					<obs conceptId="PIH:9527" style="radio"
+						 answerConceptIds="PIH:YES,PIH:NO" answerCodes="yes,no" answerSeparator="" />
+				</p>
+			</div>
+		</div>
+		<div class="section-container" id="radio_button_container">
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.mentalhealth.muscleTone" />
+					</label>
+					<br/>
+					<obs conceptId="PIH:15034" style="radio"
+						 answerConceptIds="PIH:NORMAL,PIH:ABNORMAL" answerCodes="pihcore.normal.lc,pihcore.abnormal.lc" />
+				</p>
+			</div>
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.mentalhealth.TraumaticEvent" />
+					</label>
+					<br/>
+					<obs conceptId="PIH:12362" style="radio"
+						 answerConceptIds="PIH:YES,PIH:NO" answerCodes="yes,no" answerSeparator="" />
+				</p>
+			</div>
+		</div>
+		<div class="section-container" id="radio_button_container">
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.mentalhealth.introspection" />
+					</label>
+					<br/>
+					<obs conceptId="CIEL:166051" style="radio"
+						 answerConceptIds="PIH:NORMAL,PIH:ABNORMAL" answerCodes="pihcore.normal.lc,pihcore.abnormal.lc" />
+				</p>
+			</div>
+			<div class="col">
+				<p>
+					<label>
+						<uimessage code="pihcore.mentalhealth.ThoughtContent" />
+					</label>
+					<obs conceptId="CIEL:167112" style="radio" answerSeparator="" />
+				</p>
+			</div>
+		</div>
+		<div class="section-container" id="radio_button_container">
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.mentalhealth.suicidal" />
+					</label>
+					<br/>
+					<obs conceptId="CIEL:125562" style="radio"
+						 answerConceptIds="PIH:YES,PIH:NO" answerCodes="yes,no" answerSeparator="" />
+				</p>
+			</div>
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.anxiety" />
+					</label>
+					<br/>
+					<obs conceptId="CIEL:121543" style="radio"
+						 answerConceptIds="PIH:YES,PIH:NO" answerCodes="yes,no" answerSeparator="" />
+				</p>
+			</div>
+		</div>
+		<div class="section-container" id="radio_button_container">
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.mentalhealth.Psychosocial" />
+					</label>
+					<br/>
+					<obs conceptId="PIH:13175" style="radio"
+						 answerConceptIds="PIH:YES,PIH:NO" answerCodes="yes,no" answerSeparator="" />
+				</p>
+			</div>
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.mentalhealth.judgement" />
+					</label>
+					<br/>
+					<obs conceptId="CIEL:167116" style="radio"
+						 answerConceptIds="PIH:1897,CIEL:159406,CIEL:159407" answerSeparator="" />
+				</p>
+			</div>
+		</div>
+
+		<div class="section-container" id="radio_button_container">
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.mentalhealth.danger" />
+					</label>
+					<br/>
+					<obs conceptId="PIH:15106" style="radio"
+						 answerConceptIds="PIH:YES,PIH:NO" answerCodes="yes,no" answerSeparator="" />
+				</p>
+			</div>
+			<div class="col">
+				<p class="side-by-side">
+					<label>
+						<uimessage code="pihcore.mentalhealth.affect" />
+					</label>
+					<br/>
+					<obs conceptId="CIEL:167101" style="radio"
+						 answerConceptIds="PIH:NORMAL,PIH:ABNORMAL" answerCodes="pihcore.normal.lc,pihcore.abnormal.lc" />
+				</p>
+			</div>
+		</div>
+		<div class="section-container" id="radio_button_container">
+			<div class="col">
+				<p class="comment-label">
+					<uimessage code="pihcore.exam.comment" />
+				</p>
+				<p class="comment-field">
+					<p>
+						<obs conceptId="CIEL:163044" rows="5" cols="25" />
+					</p>
+				</p>
+			</div>
+			<div class="col">
+				<p>
+					<label>
+						<uimessage code="pihcore.mentalhealth.thoughtProcess" />
+					</label>
+					<obs conceptId="CIEL:167106" style="radio" answerSeparator="" />
+				</p>
+			</div>
+		</div>
+		<div class="section-container" id="radio_button_container">
+			<div class="col" />
+		</div>
+	</section>
+
+	<section id="mh-suicide" sectionTag="fieldset" headerTag="legend" headerStyle="title" headerCode="pihcore.mentalhealth.suicideEval">
+		<div class="section-container">
+			<table>
+				<tr>
+					<th />
+					<th>
+						<label>
+							<uimessage code="pihcore.mentalhealth.suicideIdea" />
+						</label>
+					</th>
+					<th>
+						<label>
+							<uimessage code="pihcore.mentalhealth.suicideAttempt" />
+						</label>
+					</th>
+				</tr>
+				<tr>
+					<th>
+						<label>
+							<uimessage code="pihcore.past.label" />
+						</label>
+					</th>
+					<td>
+						<obs conceptId="CIEL:1628" style="checkbox" answerConceptId="CIEL:125562" answerCode="" />
+					</td>
+					<td>
+						<!-- History of suicide attempt -->
+						<obs conceptId="CIEL:1628" style="checkbox" answerConceptId="CIEL:148143" answerCode="" />
+					</td>
+				</tr>
+				<tr>
+					<th>
+						<label>
+							<uimessage code="pihcore.current.label" />
+						</label>
+					</th>
+					<td>
+						<!-- Suicidal ideation -->
+						<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="CIEL:125562" answerCode="" />
+					</td>
+					<td>
+						<!-- Suicide attempt -->
+						<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="CIEL:148143" answerCode="" />
+					</td>
+				</tr>
+				<tr>
+					<td />
+					<td />
+					<td>
+						<!-- Date of suicide attempt -->
+						<label>
+							<uimessage code="pihcore.mentalhealth.dateSuicideAttempt" />
+						</label>
+						<obs conceptId="CIEL:165530" />
+					</td>
+				</tr>
+			</table>
+			<br />
+			<obs conceptId="PIH:Suicidal evaluation" style="checkbox" answerConceptId="PIH:YES" answerCode="pihcore.mentalhealth.evalCompleted" toggle="suicideScreening" />
+			<div id="suicideScreening">
+				<br />
+				<div class="two-columns">
+					<p class="side-by-side">
+						<label>
+							<uimessage code="pihcore.mentalhealth.suicideScreenResult" />
+						</label>
+						<br/>
+						<obs id="ssi-result" conceptId="PIH:12376" style="radio"
+							 answerConceptIds="CIEL:1407,CIEL:164944,CIEL:1408" >
+						</obs>
+						<!-- UHM-8407
+							<controls>
+								<when value="CIEL:1408" thenDisplay="#high-ssi"/>
+							</controls>
+						-->
+					</p>
+
+					<div id="high-ssi">
+						<label>
+							<uimessage code="pihcore.mentalhealth.ifHighAnswer" />
+						</label>
+						<obs conceptId="CIEL:165531" answerConceptId="CIEL:165532" />
+						<obs conceptId="CIEL:165531" answerConceptId="PIH:10646" answerCode="pihcore.mentalhealth.safetyPlan" />
+						<obs conceptId="CIEL:165531" answerConceptId="CIEL:165533" />
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+	<!-- DIAGNOSTICS SECTION STARTS HERE -->
+	<section id="mh-diagnoses" sectionTag="fieldset" headerTag="legend" headerStyle="title" headerCode="pihcore.diagnoses.label">
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.neurodevelopmental" />
+			</div>
+			<div class="collapsible-content">
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" toggle="{toggleName}" />
+								</template>
+								<render cId="CIEL:115810" toggleName="handicapsIntellectuelsLeger" />
+								<render cId="CIEL:134015" toggleName="handicapsIntellectuelsModere" />
+								<render cId="CIEL:126612" />
+								<render cId="CIEL:113629" />
+								<render cId="CIEL:169239" />
+								<render cId="PIH:20585" />
+								<render cId="PIH:20586" />
+								<render cId="CIEL:112846" />
+								<render cId="CIEL:125766" />
+								<render cId="CIEL:144542" />
+								<render cId="CIEL:121303" toggleName="autism" />
+							</repeat>
+						</div>
+					</div>
+					<div>
+						<div id="autism">
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="PIH:20596" toggleName="autism1" />
+								<render cId="PIH:20597" toggleName="autism2" />
+								<render cId="PIH:20598" toggleName="autism3" />
+							</repeat>
+						</div>
+					</div>
+					<div class="two-columns">
+						<repeat>
+							<template>
+								<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" toggle="{toggleName}" />
+							</template>
+							<render cId="CIEL:117468" />
+							<render cId="CIEL:112850" />
+							<render cId="CIEL:119487" />
+							<render cId="CIEL:142505" />
+							<render cId="CIEL:145283" />
+							<render cId="CIEL:142503" />
+							<render cId="PIH:20593" />
+							<render cId="CIEL:139448" />
+							<render cId="PIH:20182" />
+							<render cId="PIH:20181" />
+						</repeat>
+					</div>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.schizophrenia" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" toggle="{toggleName}" />
+								</template>
+								<render cId="CIEL:119570" />
+								<render cId="CIEL:146915" />
+								<render cId="CIEL:113146" />
+								<render cId="CIEL:113155" />
+								<render cId="CIEL:169250" />
+								<render cId="CIEL:127131" />
+								<render cId="CIEL:127130" />
+								<render cId="PIH:20587" />
+								<render cId="PIH:20193" toggleName="psychosis" />
+							</repeat>
+						</div>
+					</div>
+					<div id="psychosis">
+						<repeat>
+							<template>
+								<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+							</template>
+							<render cId="PIH:20366" />
+							<render cId="PIH:20367" />
+							<render cId="PIH:20368" />
+							<render cId="PIH:20369" />
+							<render cId="PIH:20370" />
+							<render cId="PIH:20371" />
+							<render cId="PIH:20372" />
+							<render cId="PIH:20373" />
+							<render cId="PIH:20374" />
+							<render cId="PIH:20375" />
+							<render cId="PIH:20376" />
+							<render cId="PIH:20377" />
+							<render cId="PIH:20378" />
+							<render cId="PIH:20379" />
+							<render cId="PIH:20380" />
+							<render cId="PIH:20381" />
+							<render cId="PIH:20382" />
+							<render cId="PIH:20383" />
+							<render cId="PIH:20384" />
+							<render cId="PIH:20385" />
+							<render cId="PIH:20386" />
+							<render cId="PIH:20387" />
+							<render cId="PIH:20388" />
+							<render cId="PIH:20389" />
+						</repeat>
+					</div>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" toggle="{toggleName}" />
+								</template>
+								<render cId="CIEL:169251" />
+								<render cId="CIEL:169252" />
+								<render cId="PIH:20196" />
+								<render cId="PIH:20197" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.bipolar" />
+			</div>
+			<div class="collapsible-content">
+				<div class="two-columns">
+					<div>
+						<repeat>
+							<template>
+								<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" toggle="{toggleName}" />
+							</template>
+							<render cId="CIEL:115768" />
+							<render cId="CIEL:115725" />
+							<render cId="PIH:20201" />
+							<render cId="PIH:20202" />
+							<render cId="CIEL:134156" />
+							<render cId="PIH:20212" />
+							<render cId="CIEL:126628" />
+							<render cId="PIH:20637" />
+							<render cId="CIEL:121121" />
+							<render cId="PIH:20207" />
+							<render cId="PIH:20208" />
+							<render cId="PIH:20209" />
+							<render cId="PIH:20211" />
+							<render cId="PIH:20535" toggleName="bipolar" />
+						</repeat>
+					</div>
+				</div>
+				<div id="bipolar">
+					<repeat>
+						<template>
+							<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+						</template>
+						<render cId="PIH:20402" />
+						<render cId="PIH:20403" />
+						<render cId="PIH:20404" />
+						<render cId="PIH:20405" />
+						<render cId="PIH:20406" />
+						<render cId="PIH:20407" />
+						<render cId="PIH:20408" />
+						<render cId="PIH:20409" />
+						<render cId="PIH:20410" />
+						<render cId="PIH:20411" />
+						<render cId="PIH:20412" />
+						<render cId="PIH:20413" />
+						<render cId="PIH:20414" />
+						<render cId="PIH:20415" />
+						<render cId="PIH:20416" />
+						<render cId="PIH:20417" />
+						<render cId="PIH:20418" />
+						<render cId="PIH:20419" />
+					</repeat>
+				</div>
+				<div class="two-columns">
+					<div>
+						<repeat>
+							<template>
+								<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" toggle="{toggleName}" />
+							</template>
+							<render cId="PIH:20214" />
+							<render cId="CIEL:121131" />
+						</repeat>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.depressive" />
+			</div>
+			<div class="collapsible-content">
+				<div class="two-columns">
+					<div>
+						<repeat>
+							<template>
+								<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" toggle="{toggleName}" />
+							</template>
+							<render cId="CIEL:118905" />
+							<render cId="CIEL:134147" />
+							<render cId="CIEL:134016" />
+							<render cId="CIEL:126443" />
+							<render cId="CIEL:126616" />
+							<render cId="CIEL:127799" />
+							<render cId="CIEL:127798" />
+							<render cId="PIH:20250" />
+							<render cId="CIEL:166672" />
+							<render cId="CIEL:118779" />
+							<render cId="CIEL:129205" />
+							<render cId="PIH:20251" />
+							<render cId="CIEL:134079" />
+							<render cId="CIEL:135380" />
+							<render cId="CIEL:141732" toggleName="depression" />
+						</repeat>
+					</div>
+				</div>
+				<div id="depression">
+					<repeat>
+						<template>
+							<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" toggle="{toggleName}" />
+						</template>
+						<render cId="PIH:20423" />
+						<render cId="PIH:20424" />
+						<render cId="PIH:20425" />
+						<render cId="PIH:20426" />
+						<render cId="PIH:20427" />
+						<render cId="PIH:20428" />
+						<render cId="PIH:20420" />
+						<render cId="PIH:20421" />
+						<render cId="PIH:20422" />
+						<render cId="PIH:20429" />
+						<render cId="PIH:20430" />
+						<render cId="PIH:20431" />
+						<render cId="PIH:20432" />
+						<render cId="PIH:20433" />
+						<render cId="PIH:20434" />
+						<render cId="PIH:20435" />
+						<render cId="PIH:20436" />
+						<render cId="PIH:20437" />
+						<render cId="PIH:20438" />
+						<render cId="PIH:20439" />
+						<render cId="PIH:20440" />
+						<render cId="PIH:20441" />
+						<render cId="PIH:20442" />
+						<render cId="PIH:20443" />
+					</repeat>
+				</div>
+				<div class="two-columns">
+					<div>
+						<repeat>
+							<template>
+								<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" toggle="{toggleName}" />
+							</template>
+							<render cId="CIEL:119537" />
+						</repeat>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.anxiety" />
+			</div>
+			<div class="collapsible-content">
+				<div class="two-columns">
+					<div>
+						<repeat>
+							<template>
+								<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+							</template>
+							<render cId="PIH:20280" />
+							<render cId="CIEL:118678" />
+							<render cId="CIEL:122735" />
+							<render cId="CIEL:169253" />
+							<render cId="CIEL:169254" />
+							<render cId="CIEL:169255" />
+							<render cId="CIEL:157897" />
+							<render cId="CIEL:169256" />
+							<render cId="CIEL:169257" />
+							<render cId="PIH:20281" />
+							<render cId="CIEL:126309" />
+							<render cId="CIEL:130967" />
+							<render cId="CIEL:149209" />
+							<render cId="CIEL:139545" />
+							<render cId="CIEL:169258" />
+							<render cId="CIEL:148563" />
+							<render cId="CIEL:121543" />
+							<render cId="CIEL:121541" />
+						</repeat>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.obsessive" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:132611" />
+								<render cId="CIEL:147101" />
+								<render cId="CIEL:169259" />
+								<render cId="CIEL:112196" />
+								<render cId="CIEL:142541" />
+								<render cId="PIH:20298" />
+								<render cId="PIH:20297" />
+								<render cId="PIH:20299" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.trauma" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:127888" />
+								<render cId="CIEL:155982" />
+								<render cId="CIEL:113881" />
+								<render cId="CIEL:149514" />
+								<render cId="CIEL:121792" />
+								<render cId="PIH:20303" />
+								<render cId="PIH:20304" />
+								<render cId="PIH:7196" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.dissociative" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:118883" />
+								<render cId="CIEL:128227" />
+								<render cId="CIEL:142567" />
+								<render cId="PIH:20307" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.somatic" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:123802" />
+								<render cId="CIEL:138075" />
+								<render cId="CIEL:169261" />
+								<render cId="CIEL:156028" />
+								<render cId="CIEL:169262" />
+								<render cId="CIEL:169263" />
+								<render cId="CIEL:156027" />
+								<render cId="PIH:20528" />
+								<render cId="CIEL:169366" />
+								<render cId="CIEL:169265" />
+								<render cId="CIEL:128188" />
+								<render cId="CIEL:118377" />
+								<render cId="CIEL:160197" />
+								<render cId="PIH:20531" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.eating" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:130220" />
+								<render cId="CIEL:127293" />
+								<render cId="CIEL:148647" />
+								<render cId="CIEL:148649" />
+								<render cId="CIEL:146847" />
+								<render cId="CIEL:118483" />
+								<render cId="CIEL:169453" />
+								<render cId="CIEL:118764" />
+								<render cId="CIEL:169266" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.sphincter" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:115243" />
+								<render cId="CIEL:141309" />
+								<render cId="CIEL:111636" />
+								<render cId="CIEL:117208" />
+								<render cId="CIEL:117211" />
+								<render cId="PIH:20640" />
+								<render cId="PIH:20591" />
+								<render cId="PIH:20589" />
+								<render cId="PIH:20590" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.sleep" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:116743" />
+								<render cId="CIEL:117412" />
+								<render cId="CIEL:115405" />
+								<render cId="CIEL:110199" />
+								<render cId="CIEL:114346" />
+								<render cId="CIEL:111148" />
+								<render cId="CIEL:141597" />
+								<render cId="CIEL:127624" />
+								<render cId="PIH:20602" />
+								<render cId="CIEL:112925" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.sexual" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="PIH:20349" />
+								<render cId="CIEL:116123" />
+								<render cId="CIEL:137131" />
+								<render cId="CIEL:140432" />
+								<render cId="CIEL:141615" />
+								<render cId="CIEL:116414" />
+								<render cId="CIEL:129216" />
+								<render cId="CIEL:169225" />
+								<render cId="CIEL:150807" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.dysphoria" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:169304" />
+								<render cId="CIEL:124258" />
+								<render cId="CIEL:169324" />
+								<render cId="CIEL:169325" />
+								<render cId="PIH:20641" />
+								<render cId="CIEL:169326" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.disruptive" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:131765" />
+								<render cId="CIEL:136746" />
+								<render cId="CIEL:118906" />
+								<render cId="CIEL:127984" />
+								<render cId="CIEL:144397" />
+								<render cId="CIEL:142513" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.addictive" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:169305" />
+								<render cId="CIEL:169306" />
+								<render cId="CIEL:169307" />
+								<render cId="CIEL:169308" />
+								<render cId="CIEL:120968" />
+								<render cId="CIEL:169527" />
+								<render cId="CIEL:146593" />
+								<render cId="CIEL:146591" />
+								<render cId="CIEL:169309" />
+								<render cId="CIEL:169310" />
+								<render cId="CIEL:146497" />
+								<render cId="PIH:20606" />
+								<render cId="PIH:9511" />
+								<render cId="CIEL:169346" />
+								<render cId="CIEL:169349" />
+								<render cId="CIEL:169350" />
+								<render cId="CIEL:169311" />
+								<render cId="PIH:20506" />
+								<render cId="CIEL:169327" />
+								<render cId="CIEL:169328" />
+								<render cId="CIEL:169329" />
+								<render cId="CIEL:169330" />
+								<render cId="CIEL:169331" />
+								<render cId="CIEL:169332" />
+								<render cId="CIEL:169333" />
+								<render cId="CIEL:169334" />
+								<render cId="CIEL:169335" />
+								<render cId="CIEL:169336" />
+								<render cId="CIEL:169337" />
+								<render cId="CIEL:169338" />
+								<render cId="CIEL:169339" />
+								<render cId="CIEL:169340" />
+								<render cId="CIEL:169341" />
+								<render cId="CIEL:169342" />
+								<render cId="CIEL:169343" />
+								<render cId="CIEL:169344" />
+								<render cId="CIEL:144422" />
+								<render cId="CIEL:112603" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.neurocognitive" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:119574" />
+								<render cId="CIEL:110103" />
+								<render cId="CIEL:138394" />
+								<render cId="CIEL:169345" />
+								<render cId="CIEL:169356" />
+								<render cId="CIEL:169357" />
+								<render cId="CIEL:169358" />
+								<render cId="CIEL:149019" />
+								<render cId="CIEL:113041" />
+								<render cId="CIEL:141734" />
+								<render cId="CIEL:141733" />
+								<render cId="CIEL:119566" />
+								<render cId="CIEL:155" />
+								<render cId="CIEL:167078" />
+								<render cId="CIEL:110434" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.personality" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:130852" />
+								<render cId="CIEL:127126" />
+								<render cId="CIEL:119570" />
+								<render cId="CIEL:113139" />
+								<render cId="CIEL:121547" />
+								<render cId="CIEL:121057" />
+								<render cId="CIEL:117503" />
+								<render cId="CIEL:115407" />
+								<render cId="CIEL:148065" />
+								<render cId="CIEL:142569" />
+								<render cId="CIEL:132612" />
+								<render cId="CIEL:114719" />
+								<render cId="CIEL:114193" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.paraphilic" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:122966" />
+								<render cId="CIEL:140920" />
+								<render cId="CIEL:139784" />
+								<render cId="CIEL:126579" />
+								<render cId="CIEL:126574" />
+								<render cId="CIEL:130665" />
+								<render cId="CIEL:140353" />
+								<render cId="CIEL:124258" />
+								<render cId="CIEL:130846" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.other" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:134337" />
+								<render cId="CIEL:114723" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.movement" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="CIEL:133093" />
+								<render cId="CIEL:130796" />
+								<render cId="CIEL:133097" />
+								<render cId="CIEL:169359" />
+								<render cId="CIEL:169362" />
+								<render cId="CIEL:112466" />
+								<render cId="CIEL:169363" />
+								<render cId="CIEL:169364" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+		<div class="section-container">
+			<div class="toggle-div">
+				<uimessage code="pihcore.diagnoses.effect" />
+			</div>
+			<div class="collapsible-content">
+				<p>
+					<div class="two-columns">
+						<div>
+							<repeat>
+								<template>
+									<obs conceptId="PIH:Mental health diagnosis" style="checkbox" answerConceptId="{cId}" />
+								</template>
+								<render cId="PIH:20614" />
+								<render cId="PIH:20612" />
+								<render cId="PIH:20615" />
+								<render cId="PIH:20616" />
+								<render cId="PIH:20613" />
+								<render cId="PIH:20572" />
+								<render cId="PIH:20617" />
+								<render cId="PIH:20575" />
+							</repeat>
+						</div>
+					</div>
+				</p>
+			</div>
+		</div>
+	</section>
+	<!-- DIAGNOSTICS SECTION ENDS HERE -->
+	<section id="mh-interventions" sectionTag="fieldset" headerTag="legend" headerStyle="title" headerCode="pihcore.mentalhealth.interventions">
+		<div class="section-container">
+			<obs conceptId="PIH:Mental health intervention" answerConceptId="PIH:Interpersonal Therapy" toggle="interpersonal" />
+			<!-- ToDo:  Indent these -->
+			<div id="interpersonal">
+				<blockquote>
+					<div class="two-columns">
+						<repeat with="['CIEL:165476','Interpersonal inventory'],['CIEL:165477','Giving hope'],['CIEL:165478','Giving sick role'], ['CIEL:165479','Giving the diagnosis'],&#xA;                                  ['CIEL:165480','Communications analysis'],&#xA;                                  ['CIEL:165481','Decision analysis'],&#xA;                                  ['CIEL:165482','Role play']">
+							<obs conceptId="PIH:Mental health intervention" answerConceptId="{0}" />
+						</repeat>
+					</div>
+				</blockquote>
+			</div>
+			<div class="two-columns">
+				<repeat with="['PIH:Behavioral activation'], ['PIH:Cognitive processing therapy'],['CIEL:165424','Cognitive-behavior therapy'],['PIH:Psychotherapy'],['CIEL:165486','Supportive psychotherapy'],&#xA;                 ['PIH:Psychoeducation'],&#xA;                 ['PIH:PSYCHOSOCIAL COUNSELING'],&#xA;                  ['PIH:Relaxation'],&#xA;                  ['PIH:Family Support'],&#xA;                  ['PIH:Grief counseling'],&#xA;                  ['PIH:Parenting skills'],&#xA;                   ['CIEL:165484','Deep breathing'],['CIEL:165485','Progressive muscle relaxation'], ['CIEL:165328','HIV/AIDS counseling'],&#xA;                'CIEL:165973','Psychological first aid']">
+					<obs conceptId="PIH:Mental health intervention" answerConceptId="{0}" />
+				</repeat>
+				<br />
+				<obs conceptId="PIH:Mental health intervention" answerConceptId="PIH:OTHER" commentFieldLabel="" />
+				<br />
+			</div>
+		</div>
+	</section>
+	<section id="mh-meds-v2" sectionTag="fieldset" headerTag="legend" headerStyle="title" headerCode="pihcore.visitNote.plan.medication">
+		<div class="section-container">
+            <subform path="configuration/pih/subforms/drug-order-widget-mental-health.xml"/>
+
+			<p>
+				<label>
+					<uimessage code="pihcore.exam.comment" />
+					:
+				</label>
+				<obs conceptId="PIH:Medication comments (text)" />
+			</p>
+		</div>
+	</section>
+
+	<section id="mh-plan" sectionTag="fieldset" headerTag="legend" headerStyle="title" headerCode="pihcore.visitNote.plan">
+		<div class="section-container">
+			<includeIf velocityTest="$patient.gender == 'F' ">
+				<!-- Pregnant -->
+				<obs conceptId="CIEL:5272" toggle="pregnant" answerConceptId="CIEL:1065" answerCode="pihcore.pregnancy.status" style="checkbox" />
+				<div class="two-columns">
+					<div id="pregnant">
+						<p>
+							<!-- DPR? -->
+							<label>
+								<uimessage code="pihcore.pregnancy.lastPeriod" />
+							</label>
+							<obs conceptId="CIEL:1427" />
+						</p>
+						<p>
+							<!-- DPA -->
+							<label>
+								<uimessage code="pihcore.pregnancy.dueDate" />
+							</label>
+							<obs id="estimatedDeliveryDate" conceptId="CIEL:5596" allowFutureDates="true" allowPastDates="true"/>
+						</p>
+					</div>
+				</div>
+				<br />
+			</includeIf>
+			<div class="two-columns">
+				<p>
+					<label>
+						<uimessage code="pihcore.mentalhealth.providerType" />
+						:
+					</label>
+					<repeat with="['PIH:DOCTOR'],['PIH:NURSE'],['PIH:SOCIAL WORKER SERVICE'],['PIH:MENTAL HEALTH SPECIALIST']">
+						<obs conceptId="PIH:Type of provider" answerConceptId="{0}" style="checkbox" />
+					</repeat>
+				</p>
+				<p style="-webkit-column-break-before: always;break-before:column">
+					<label>
+						<uimessage code="pihcore.referredTo" />
+						:
+					</label>
+					<repeat with="['PIH:DOCTOR'],['PIH:NURSE'],['PIH:SOCIAL WORKER SERVICE'],['PIH:MENTAL HEALTH SPECIALIST'],['PIH:VILLAGE HEALTH WORKER']">
+						<obs conceptId="PIH:Role of referral out provider" answerConceptId="{0}" style="checkbox" />
+					</repeat>
+				</p>
+			</div>
+			<div id="disposition">
+				<encounterDisposition />
+			</div>
+			<p>
+				<label>
+					<uimessage code="pihcore.comment" />
+					:
+				</label>
+				<obs conceptId="PIH:PATIENT PLAN COMMENTS" style="textarea" rows="10" />
+			</p>
+			<p>
+				<label>
+					<uimessage code="pihcore.consult.returnVisitDate" />
+					:
+				</label>
+				<span class="small">
+					<obs id="return-visit-date" conceptId="PIH:RETURN VISIT DATE" allowFutureDates="true" allowPastDates="false" />
+				</span>
+			</p>
+		</div>
+	</section>
+	<ifMode mode="VIEW" include="false">
+		<div id="buttons">
+			<submit submitClass="confirm right" submitCode="mirebalais.save" />
+			<button type="button" class="cancel">
+				<uimessage code="emr.cancel" />
+			</button>
+		</div>
+	</ifMode>
+</htmlform>
