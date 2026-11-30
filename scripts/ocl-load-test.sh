@@ -28,7 +28,7 @@ Usage: scripts/ocl-load-test.sh [options]
 
   --zl-emr-dir DIR          zl-emr checkout to build (default: clone PIH/zl-emr master into a temp dir)
   --distro-tools-dir DIR    openmrs-contrib-distro-tools checkout (default: clone its main branch)
-  --instance NAME           openmrs-docker instance name (default: ocl-load-test-<version>)
+  --instance NAME           openmrs-docker instance name (default: ocl-load-test-<version>, lowercased)
   --seed-image IMAGE        seed image (default: partnersinhealth/zl-emr-seed-haiti:latest)
   --pih-config LIST         PIH config (default: haiti,haiti-central,haiti-local-idgen)
   --summary-md FILE         also write a Markdown summary to FILE (for PRs and step summaries)
@@ -124,7 +124,9 @@ EXPORT_MAPPINGS=$(jq '.mappings | length' "$WORK_DIR/export.json")
 rm "$WORK_DIR/export.json"
 log "Export: $EXPORT_FILE (version $EXPORT_VERSION, $EXPORT_CONCEPTS concepts, $EXPORT_MAPPINGS mappings)"
 
-[ -n "$INSTANCE" ] || INSTANCE="ocl-load-test-${EXPORT_VERSION//./-}"
+# Instance names must be lowercase, and a HEAD export's version is "HEAD".
+instance_version=${EXPORT_VERSION//./-}
+[ -n "$INSTANCE" ] || INSTANCE="ocl-load-test-${instance_version,,}"
 
 # --- Checkouts ----------------------------------------------------------------------------------
 
