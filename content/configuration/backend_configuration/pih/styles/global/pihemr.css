@@ -299,3 +299,32 @@ textarea {
 .collapsible-content.open {
     max-height: none; /* Allows the height to adjust automatically */
 }
+
+.family-history-item .label {
+    display: inline-block;
+    width: 250px;
+}
+.family-history-item .relative {
+    display: inline-block;
+    width: 120px;
+}
+
+.past-medical-history-item {
+}
+
+.past-medical-history-item input[type=checkbox] {
+    float: none;
+    vertical-align: middle;
+}
+
+.past-medical-history-item input[type=text] {
+    min-width: 200px;
+    display: inline !important;
+    vertical-align: middle;
+    padding: 1px 10px;
+}
+
+.past-medical-history-item > span, .past-medical-history-item > label {
+    display: inline !important;
+    vertical-align: middle;
+}
