@@ -1188,7 +1188,7 @@ angular.module("encounterTypeConfig", [])
             showOnVisitList: true,
             sections: [
                 tbHistory,
-                reviewOfSystems,
+                primaryCareExam,
                 generalVaccinations,
                 primaryCareDx,
                 tbPlan
@@ -1205,7 +1205,7 @@ angular.module("encounterTypeConfig", [])
             showOnVisitList: true,
             sections: [
                 chiefComplaint,
-                reviewOfSystems,
+                primaryCareExam,
                 generalVaccinations,
                 pedsFoodAndSupplements,
                 primaryCareDx,
