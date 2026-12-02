@@ -1391,4 +1391,43 @@
         </sql>
     </changeSet>
 
+    <!--
+        UHM-9674 (https://pihemr.atlassian.net/browse/UHM-9674): every CIEL or PIH code should be mapped SAME-AS to one
+        concept only. Lookups by code (the report_mapping view, concept_from_mapping) fail with "Result consisted of more
+        than one row" otherwise, as the SL-1458 migration did on kgh-ci. The duplicates that came from OCL were fixed there;
+        these three changesets fix the ones left on the servers, which no OCL release can reach. Each one does nothing on
+        a server without the problem. Concept mappings can't be retired in OpenMRS, so the stale ones are deleted.
+    -->
+    <changeSet id="20261202-delete-stale-set-member-and-answer-mappings" author="cioan">
+        <comment>
+            UHM-9674 - Delete reference maps left behind when OCL changed a mapping to CONCEPT-SET or Q-AND-A
+            (e.g. SAME-AS PIH:21707 on Outpatient diagnoses)
+        </comment>
+        <sqlFile endDelimiter=";" path="sql/delete_stale_set_member_and_answer_mappings.sql" relativeToChangelogFile="true" stripComments="true" />
+    </changeSet>
+
+    <changeSet id="20261202-delete-same-as-mappings-on-retired-duplicates" author="cioan">
+        <comment>
+            UHM-9674 - Delete SAME-AS CIEL/PIH mappings of retired concepts when an active concept has the same code
+            (e.g. CIEL:1116 on the retired legacy ABNORMAL)
+        </comment>
+        <sqlFile endDelimiter=";" path="sql/delete_same_as_mappings_on_retired_duplicates.sql" relativeToChangelogFile="true" stripComments="true" />
+    </changeSet>
+
+    <changeSet id="20261202-retire-duplicate-pinaverium-concept" author="cioan">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                select count(*) from concept where uuid = 'bf51f828-ae1f-46eb-ad5c-e3888f27ca2b';
+            </sqlCheck>
+            <sqlCheck expectedResult="1">
+                select count(*) from concept where uuid = 'c095ef7e-8b4b-44c7-8b61-96445277d0be';
+            </sqlCheck>
+        </preConditions>
+        <comment>
+            UHM-9674 - Delete CIEL:166369 and PIH:13290 from the server-only Pinaverium bromide and dimethicone concept,
+            which duplicates PIH 21330 Dimethicone / Pinaverium, and retire it if nothing uses it
+        </comment>
+        <sqlFile endDelimiter=";" path="sql/retire_duplicate_pinaverium_concept.sql" relativeToChangelogFile="true" stripComments="true" />
+    </changeSet>
+
 </databaseChangeLog>
