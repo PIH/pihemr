@@ -1,0 +1,110 @@
+<div class="exam-peds-subform">
+    <div id="peds" class="toggle-div">
+        <uimessage code="pihcore.exam.pedsDevelopment.title"/>
+    </div>
+
+    <div class="collapsible-content">
+        <includeIf velocityTest="$patient.getAge($encounter.getEncounterDatetime()) &lt; 6">
+            <p class="in-line">
+                <label>
+                    <uimessage code="pihcore.exam.denverTest"/>
+                </label>
+                <obs conceptId="CIEL:166081" style="radio"
+                     answerConceptIds="CIEL:1065,CIEL:1066"/>
+            </p>
+        </includeIf>
+
+        <div id="gross">
+            <b>
+                <uimessage code="pihcore.exam.gross_motor_skills_exam.title"/>
+            </b>
+
+            <div class="two-columns-without-divs exam">
+                <div>
+                    <obs class="normalObs" conceptId="PIH:GROSS MOTOR SKILLS EVALUATION"
+                         answerConceptId="PIH:NORMAL" style="checkbox"/>
+                    <obs class="abnormalObs" conceptId="PIH:GROSS MOTOR SKILLS EVALUATION"
+                         answerConceptId="PIH:ABNORMAL" style="checkbox"/>
+                    <br/>
+                </div>
+                <div>
+                    <p class="comment-label">
+                        <uimessage code="pihcore.exam.comment"/>
+                        <obs conceptId="PIH:Gross Motor Skills Evaluation (text)" rows="2" cols="45"/>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <hr/>
+
+        <div id="fine">
+            <b>
+                <uimessage code="pihcore.exam.fine_motor_skills_exam.title"/>
+            </b>
+
+            <div class="two-columns-without-divs exam">
+                <div>
+                    <obs class="normalObs" conceptId="PIH:FINE MOTOR SKILLS EVALUATION"
+                         answerConceptId="PIH:NORMAL"
+                         style="checkbox"/>
+                    <obs class="abnormalObs" conceptId="PIH:FINE MOTOR SKILLS EVALUATION"
+                         answerConceptId="PIH:ABNORMAL" style="checkbox"/>
+                    <br/>
+                </div>
+                <div>
+                    <p class="comment-label">
+                        <uimessage code="pihcore.exam.comment"/>
+                        <obs conceptId="PIH:Fine Motor Skills Evaluation (text)" rows="2" cols="45"/>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <hr/>
+
+        <div id="lang">
+            <b>
+                <uimessage code="pihcore.exam.language_development_evaluation.title"/>
+            </b>
+
+            <div class="two-columns-without-divs exam">
+                <div>
+                    <obs class="normalObs" conceptId="PIH:LANGUAGE DEVELOPMENT EVALUATION"
+                         answerConceptId="PIH:NORMAL" style="checkbox"/>
+                    <obs class="abnormalObs" conceptId="PIH:LANGUAGE DEVELOPMENT EVALUATION"
+                         answerConceptId="PIH:ABNORMAL" style="checkbox"/>
+                    <br/>
+                 </div>
+                <div>
+                    <p class="comment-label">
+                        <uimessage code="pihcore.exam.comment"/>
+                        <obs conceptId="PIH:Language Development Evaluation (text)" rows="2" cols="45"/>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <hr/>
+
+        <div id="social">
+            <b>
+                <uimessage code="pihcore.exam.social_skills_evaluation.title"/>
+            </b>
+
+            <div class="two-columns-without-divs exam">
+                <div>
+                    <obs class="normalObs" conceptId="PIH:SOCIAL SKILLS EVALUATION" answerConceptId="PIH:NORMAL"
+                         style="checkbox"/>
+                    <obs class="abnormalObs" conceptId="PIH:SOCIAL SKILLS EVALUATION"
+                         answerConceptId="PIH:ABNORMAL"
+                         style="checkbox"/>
+                    <br/><br/>
+                </div>
+                <div>
+                    <p class="comment-label">
+                        <uimessage code="pihcore.exam.comment"/>
+                        <obs conceptId="PIH:Social Skills Evaluation (text)" rows="2" cols="45"/>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

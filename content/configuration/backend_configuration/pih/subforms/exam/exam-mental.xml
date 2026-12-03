@@ -1,0 +1,33 @@
+<div class="exam-mental-subform">
+    <div id="mental" class="toggle-div">
+        <uimessage code="pihcore.exam.mental_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs exam">
+            <div>
+                <repeat>
+                    <template>
+                            <obs class="{normAb}" style="checkbox"
+                                 conceptId="CIEL:163043"
+                                 answerConceptId="{answer}" />
+                    </template>
+                    <render normAb="normalObs" answer="CIEL:1115" comment="normal" />
+                    <render normAb="abnormalObs" answer="PIH:DEPRESSION" comment="depression" />
+                </repeat>
+
+                    <obs class="abnormalObs" conceptId="CIEL:163043" answerConceptId="PIH:OTHER NON-CODED"
+                         style="checkbox"
+                         showCommentField="true" commentFieldLabel=""/>
+                <br/><br/>
+            </div>
+
+            <div>
+                <p class="comment-field">
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="CIEL:163044" rows="5" cols="45"/>
+                </p>
+            </div>
+        </div>
+</div>

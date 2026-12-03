@@ -1,0 +1,36 @@
+<div class="exam-abs-subform">
+    <div id="abs" class="toggle-div">
+        <uimessage code="pihcore.exam.abdominal_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs exam">
+            <div>
+                <repeat>
+                    <template>
+                            <obs class="{normAb}" style="checkbox"
+                                 conceptId="PIH:ABDOMINAL EXAM FINDINGS"
+                                 answerConceptId="{answer}" />
+                    </template>
+                    <render normAb="normalObs" answer="CIEL:1115" comment="normal" />
+                    <render normAb="abnormalObs" answer="CIEL:110136" comment="increase abdominal size" />
+                    <render normAb="abnormalObs" answer="PIH:SPLENOMEGALY" comment="splenomegalyr"/>
+                    <render normAb="abnormalObs" answer="PIH:HEPATOMEGALY" comment="hepatomegalyr"/>
+                    <render normAb="abnormalObs" answer="PIH:ASCITES" comment="ascites"/>
+                </repeat>
+
+                    <obs class="abnormalObs" conceptId="PIH:ABDOMINAL EXAM FINDINGS"
+                         answerConceptId="PIH:OTHER NON-CODED" style="checkbox" showCommentField="true"
+                         commentFieldLabel=""/>
+                <br/><br/>
+            </div>
+
+            <div>
+                <p class="comment-field">
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="CIEL:160947" rows="7" cols="45"/>
+                </p>
+            </div>
+        </div>
+</div>

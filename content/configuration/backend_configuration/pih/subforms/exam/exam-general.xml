@@ -1,0 +1,34 @@
+<div class="exam-general-subform">
+    <div id="general" class="toggle-div">
+        <uimessage code="pihcore.exam.general_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs exam">
+            <div>
+                <repeat>
+                    <template>
+                        <obs class="{normAb}" style="checkbox"
+                             conceptId="PIH:GENERAL EXAM FINDINGS"
+                             answerConceptId="{answer}" />
+                    </template>
+                    <render normAb="normalObs" answer="CIEL:1115" comment="normal" />
+                    <render normAb="abnormalObs" answer="PIH:CACHECTIC" />
+                    <render normAb="abnormalObs" answer="CIEL:115115" comment="obesity"/>
+                    <render normAb="abnormalObs" answer="CIEL:159439" comment="distress"/>
+                </repeat>
+
+                <obs class="abnormalObs" conceptId="PIH:GENERAL EXAM FINDINGS"
+                     answerConceptId="PIH:OTHER NON-CODED" style="checkbox" showCommentField="true"
+                     commentFieldLabel="" />
+            </div>
+
+            <div>
+                <p class="comment-field">
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="CIEL:163042" rows="5" cols="45" id="general-exam-comments"/>
+                </p>
+            </div>
+        </div>
+</div>

@@ -1,0 +1,168 @@
+<div class="exam-postpartum-subform">
+    <div id="postpartum" class="toggle-div">
+        <uimessage code="pihcore.exam.postpartum_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs">
+            <div>
+                <p class="in-line">
+                    <!-- Lochia type/color -->
+                    <label>
+                        <uimessage code="pihcore.lochiaType" />
+                    </label>
+                    <br/>
+                    <obs conceptId="CIEL:159721" style="radio"
+                         answerConceptIds="CIEL:159722,CIEL:159724,CIEL:159723"
+                         answerCodes="pihcore.lochia.rubra,pihcore.lochia.serosa,pihcore.lochia.alba"/>
+                    <br/>
+
+                    <!-- Lochia odor -->
+                    <label>
+                        <uimessage code="pihcore.lochiaOdor" />
+                    </label>
+                    <obs conceptId="PIH:14062" style="radio"
+                         answerConceptIds="CIEL:1115,CIEL:159846" />
+                    <br/>
+
+                    <!-- Lochia quantity -->
+                    <label>
+                        <uimessage code="pihcore.lochiaQuant" />
+                    </label>
+                    <obs conceptId="CIEL:167042" style="radio"
+                         answerConceptIds="PIH:12270,CIEL:1363,CIEL:1364"
+                         answerCodes="+,++,+++" />
+
+
+                    <div class="exam">
+                        <!-- Postpartum hemorrhage -->
+                        <obs conceptId="CIEL:230" style="checkbox"
+                             answerConceptId="CIEL:1065"
+                             answerCode="pihcore.postpartumHemorrhage" />
+                    </div>
+                </p>
+
+
+                <!-- Pads used -->
+                <p class="in-line">
+                    <label>
+                        <uimessage code="pihcore.numberPads" />
+                    </label>
+                    <obsgroup groupingConceptId="CIEL:166896" showIfEmpty="false">
+                        <obs conceptId="CIEL:166895" />
+                        <obs conceptId="PIH:TIME UNITS" style="radio"
+                             answerConceptIds="CIEL:1822,CIEL:1072"
+                             answerCodes="pihcore.perHour,pihcore.perDay"/>
+                    </obsgroup>
+                </p>
+
+                <!-- Resumed sex -->
+                <p class="in-line">
+                    <label>
+                        <uimessage code="pihcore.restartSex" />
+                    </label>
+                    <obs conceptId="CIEL:167043" style="radio"
+                         answerConceptIds="CIEL:1065,CIEL:1066"/>
+                </p>
+
+                <p class="in-line">
+                    <label>
+                        <uimessage code="pihcore.uterusInvolution" />
+                    </label>
+                    <obs id="involution" conceptId="CIEL:167038" style="radio"
+                         answerConceptIds="CIEL:1115,CIEL:1116">
+                        <controls>
+                            <when value="CIEL:1116" thenDisplay="#abnormal-involution" />
+                        </controls>
+                    </obs>
+
+                    <div id="abnormal-involution">
+                        <label>
+                            <uimessage code="pihcore.ifAbnormal" />,
+                        </label>
+                        <!-- Uterus level from umbilicus during postpartum involution -->
+                        <obs conceptId="PIH:14063" showUnits="true" />
+                        <label>
+                            <uimessage code="pihcore.umbilMeasure" />
+                        </label>
+                    </div>
+                </p>
+
+                <p class="in-line">
+                    <label>
+                        <uimessage code="pihcore.uterusPalpation" />
+                    </label>
+                    <br/>
+                    <obs conceptId="CIEL:167035" style="radio"
+                         answerConceptIds="CIEL:167036,CIEL:167037"
+                         answerCodes="pihcore.sensitiveUterus,pihcore.nonSensitiveUterus"/>
+                </p>
+
+                <p class="comment-field">
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="PIH:14053" rows="5" cols="45"/>
+                </p>
+            </div>
+
+            <div>
+                <p class="exam">
+                    <label>
+                        <uimessage code="pihcore.csWoundStatus" />
+                    </label>
+
+                    <repeat>
+                        <template>
+                                <obs conceptId="CIEL:162128" style="checkbox"
+                                     answerConceptId="{csState}"
+                                     answerCode="pihcore.{csName}"  />
+                        </template>
+                        <render csState="CIEL:162130" csName="clean"  />
+                        <render csState="CIEL:441"    csName="dressed"  />
+                        <render csState="CIEL:151596" csName="redress"  />
+                        <render csState="CIEL:162129" csName="healingIntact"  />
+                        <render csState="CIEL:150632" csName="abscess"  />
+                        <render csState="CIEL:163799" csName="openWoundEdges"  />
+                        <render csState="CIEL:1175"   csName="na"  />
+                        <render csState="CIEL:5622"   csName="other"  />
+                    </repeat>
+                </p>
+
+                <!-- Perineum -->
+                <p class="in-line">
+                    <!-- Perineum intact -->
+                    <label>
+                        <uimessage code="pihcore.perineumIntact" />
+                    </label>
+                    <obs conceptId="CIEL:160089" style="radio"
+                         answerConceptIds="CIEL:1065,CIEL:1066,CIEL:1175"/>
+
+                    <br/>
+                    <!-- Perineum wound -->
+                    <label>
+                        <uimessage code="pihcore.perineumWoundInfection" />
+                    </label>
+                    <br/>
+                    <obs conceptId="PIH:14065" style="radio"
+                         answerConceptIds="CIEL:1065,CIEL:1066,CIEL:1175"/>
+
+                </p>
+                <div class="exam">
+                    <label>
+                        <uimessage code="pihcore.breast" />
+                    </label>
+                    <repeat>
+                        <template>
+                                <obs conceptId="CIEL:159780" style="checkbox"
+                                     answerConceptId="{finding}" answerCode="pihcore.{name}"  />
+                        </template>
+                        <render finding="PIH:14061"   name="goodMilk"  />
+                        <render finding="CIEL:140103" name="crackNip"  />
+                        <render finding="CIEL:118620" name="engorgedBreast"  />
+                        <render finding="CIEL:115914" name="mastitis"  />
+                        <render finding="CIEL:115099" name="breastAbscess"  />
+                    </repeat>
+                </div>
+            </div>
+        </div>
+</div>

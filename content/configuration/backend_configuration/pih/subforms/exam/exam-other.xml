@@ -1,0 +1,25 @@
+<div class="exam-other-subform">
+    <div id="other" class="toggle-div">
+        <uimessage code="pihcore.exam.other_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs">
+            <div>
+                <p class="in-line">
+                    <uimessage code="pihcore.exam.tannerstage"/>
+                    <obs conceptId="PIH:5310" style="radio" answerSeparator=""
+                         answerConceptIds="CIEL:160771,CIEL:160774,CIEL:160778,CIEL:160782,PIH:11931"
+                         answerLabels="I,II,III,IV,V"/>
+                </p>
+                <br/><br/><br/><br/><br/><br/>
+            </div>
+            <div>
+                <p class="comment-field">
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="PIH:PHYSICAL SYSTEM COMMENT" rows="5" cols="60"/>
+                </p>
+            </div>
+        </div>
+</div>

@@ -1,0 +1,30 @@
+<div class="exam-cardio-subform">
+    <div id="cardio" class="toggle-div">
+        <uimessage code="pihcore.exam.cardiac_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs exam">
+            <div>
+                <repeat>
+                    <template>
+                            <obs class="{switch}" conceptId="CIEL:1124"
+                                 answerConceptId="{finding}" style="checkbox"/>
+                    </template>
+                    <render finding="CIEL:1115"       name="Normal"        switch="normalObs" />
+                    <render finding="CIEL:562"        name="cardiacMurmur" switch="abnormalObs" />
+                    <render finding="PIH:TACHYCARDIA" name="tachycardia"   switch="abnormalObs" />
+                </repeat>
+                <obs class="abnormalObs" conceptId="CIEL:1124" answerConceptId="CIEL:5622"
+                     style="checkbox" showCommentField="true" commentFieldLabel=""/>
+                <br/><br/>
+            </div>
+            <div>
+                <p class="comment-field">
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="CIEL:163046" rows="5" cols="45"/>
+                </p>
+            </div>
+        </div>
+</div>

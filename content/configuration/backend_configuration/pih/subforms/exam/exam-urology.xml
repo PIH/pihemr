@@ -1,0 +1,32 @@
+<div class="exam-urology-subform">
+    <div id="urology" class="toggle-div">
+        <uimessage code="pihcore.exam.urology_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs exam">
+            <div>
+                <repeat>
+                    <template>
+                            <obs class="{switch}" conceptId="PIH:13228"
+                                 answerConceptId="{finding}" style="checkbox"/>
+                    </template>
+                    <render finding="CIEL:1115"   name="Normal"    switch="normalObs" />
+                    <render finding="CIEL:118771" name="Dysuria"   switch="abnormalObs" />
+                    <render finding="CIEL:840"    name="Hematuria" switch="abnormalObs" />
+                    <render finding="CIEL:129510" name="Polyuria"  switch="abnormalObs" />
+                </repeat>
+
+                    <obs class="abnormalObs" conceptId="PIH:13228"
+                         answerConceptId="CIEL:5622" style="checkbox" showCommentField="true" commentFieldLabel=""/>
+            </div>
+
+            <div>
+                <p class="comment-field">
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="PIH:13230" rows="5" cols="45"/>
+                </p>
+            </div>
+        </div>
+</div>

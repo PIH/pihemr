@@ -1,0 +1,19 @@
+<div class="exam-reflex-subform">
+    <div id="reflex" class="toggle-div">
+        <uimessage code="pihcore.exam.peripheral_reflex_exam.title"/>
+    </div>
+
+    <div class="collapsible-content exam">
+            <div>
+                <obs class="normalObs" conceptId="CIEL:160623"
+                     answerConceptId="CIEL:1115" style="checkbox"/>
+
+                <obs class="abnormalObs" conceptId="CIEL:160623"
+                     answerConceptId="CIEL:1116" style="checkbox"/>
+
+                <obs class="abnormalObs" conceptId="CIEL:160623"
+                     answerConceptId="CIEL:5622"
+                     style="checkbox" showCommentField="true" commentFieldLabel=""/>
+            </div>
+        </div>
+</div>

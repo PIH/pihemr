@@ -1,0 +1,73 @@
+<div class="exam-women-subform">
+    <ifMode mode="VIEW" include="false">
+        <subform path="configuration/pih/subforms/exam/exam-women.js"/>
+    </ifMode>
+
+    <div id="women" class="toggle-div">
+        <uimessage code="pihcore.exam.obstetrical_exam.title"/>
+    </div>
+
+    <div class="collapsible-content">
+        <div class="two-columns in-line">
+            <div>
+                <label>
+                    <uimessage code="pihcore.fundalHeight"/>
+                </label>
+                <obs conceptId="CIEL:1439" showUnits="true"/>
+            </div>
+            <div>
+                <label>
+                    <uimessage code="pihcore.uterineContractions"/>
+                </label>
+                <obs conceptId="CIEL:163750" style="radio"
+                     answerConceptIds="CIEL:163747,CIEL:163748"
+                     answerCodes="pihcore.absent.plural,pihcore.present.plural" />
+                <obs conceptId="CIEL:160968" placeholder="comment"/>
+            </div>
+        </div>
+
+        <repeat with="['1'],['2'],['3'],['4']">
+            <span id="fetus-{0}" class="fetus">
+                <obsgroup groupingConceptId="CIEL:165381" showIfEmpty="false">
+                    <h6>------- {0} -------</h6>
+
+                    <div class="three-columns in-line">
+                        <div>
+                            <label>
+                                <uimessage code="pihcore.fetalPresentation"/>
+                            </label>
+                            <obs id="fetus-presentation-{0}" conceptId="CIEL:160090"
+                                 answerConceptIds="CIEL:160091,CIEL:164148,PIH:13224,CIEL:146922,CIEL:139814,
+                     CIEL:118388,CIEL:164149,CIEL:164150,CIEL:115808,CIEL:112259,CIEL:144433,CIEL:113617,
+                     CIEL:5622"/>
+                        </div>
+
+                        <div>
+                            <label>
+                                <uimessage code="pihcore.fetalPosition"/>
+                            </label>
+                            <br/>
+                            <obs id="fetus-position-{0}"
+                                 conceptId="CIEL:163749" style="radio"
+                                 answerConceptIds="CIEL:5141,CIEL:5139" />
+                        </div>
+
+                        <div>
+                            <label>
+                                <uimessage code="pihcore.fetalHeartRate"/>
+                            </label>
+                            <obs id="fetus-hr-{0}" conceptId="CIEL:1440"
+                                 showUnits="true" />
+                        </div>
+                    </div>
+                </obsgroup>
+            </span>
+        </repeat>
+        <button id="show-more-fetus-button" type="button" style="display:none">
+            <uimessage code="pihcore.showMore"/>
+        </button>
+        <button id="show-less-fetus-button" type="button" style="display:none">
+            <uimessage code="pihcore.showLess"/>
+        </button>
+    </div>
+</div>

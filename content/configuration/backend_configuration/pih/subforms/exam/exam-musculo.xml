@@ -1,0 +1,42 @@
+<div class="exam-musculo-subform">
+    <div id="musculo" class="toggle-div">
+        <uimessage code="pihcore.exam.musculoskeletal_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs exam">
+            <div>
+                <repeat>
+                    <template>
+                            <obs class="{normAb}" style="checkbox"
+                                 conceptId="PIH:MUSCULOSKELETAL EXAM FINDINGS"
+                                 answerConceptId="{answer}" />
+                    </template>
+                    <render normAb="normalObs" answer="CIEL:1115" comment="normal" />
+                    <render normAb="abnormalObs" answer="PIH:MUSCLE TENDERNESS" comment="muscle tenderness" />
+                    <render normAb="abnormalObs" answer="CIEL:118697" comment="effusion of joint"/>
+                    <render normAb="abnormalObs" answer="CIEL:162509" comment="Cold extremities"/>
+                    <render normAb="abnormalObs" answer="CIEL:163411" comment="foot ulcer"/>
+                    <render normAb="abnormalObs" answer="CIEL:460" comment="Edema"/>
+                    <render normAb="abnormalObs" answer="CIEL:118729" comment="Lower leg edema"/>
+                </repeat>
+
+                <p class="in-line">
+                    Pitting:
+                    <obs class="abnormalObs" conceptId="CIEL:130166"
+                         answerConceptIds="CIEL:165598,CIEL:165599,CIEL:165600"
+                         answerLabels="+1,+2,+3" style="radio" answerSeparator=""/>
+                </p>
+                <obs class="abnormalObs" conceptId="PIH:MUSCULOSKELETAL EXAM FINDINGS"
+                     answerConceptId="CIEL:5622" style="checkbox" showCommentField="true" commentFieldLabel=""/>
+                <br/><br/><br/><br/>
+            </div>
+            <div>
+                <p class="comment-field">
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="CIEL:163048" rows="12" cols="45"/>
+                </p>
+            </div>
+        </div>
+</div>

@@ -1,0 +1,34 @@
+<div class="exam-heent-subform">
+    <div id="heent" class="toggle-div">
+        <uimessage code="pihcore.exam.heent_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs exam">
+            <div>
+                <repeat>
+                    <template>
+                        <obs class="{normAb}" style="checkbox"
+                             conceptId="PIH:HEENT EXAM FINDINGS"
+                             answerConceptId="{answer}" />
+                    </template>
+                    <render normAb="normalObs" answer="PIH:NORMAL" />
+                    <render normAb="abnormalObs" answer="PIH:PALE CONJUNCTIVA" comment="pale conjunctiva" />
+                    <render normAb="abnormalObs" answer="PIH:ICTERIC SCLERA" comment="icteric sclera"/>
+                    <render normAb="abnormalObs" answer="PIH:GOITER" comment="goiter"/>
+                </repeat>
+
+                <obs class="abnormalObs" conceptId="PIH:HEENT EXAM FINDINGS" answerConceptId="PIH:OTHER NON-CODED"
+                     style="checkbox" showCommentField="true" commentFieldLabel=""/>
+            </div>
+            <div>
+                <p class="comment-field">
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="CIEL:163045" rows="5" cols="45"/>
+
+                </p>
+            </div>
+
+        </div>
+</div>

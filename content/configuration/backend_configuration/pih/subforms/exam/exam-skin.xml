@@ -1,0 +1,33 @@
+<div class="exam-skin-subform">
+    <div id="skin" class="toggle-div">
+        <uimessage code="pihcore.exam.skin_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs exam">
+            <div>
+                <repeat>
+                    <template>
+                        <obs class="{normAb}" style="checkbox"
+                             conceptId="PIH:SKIN EXAM FINDINGS"
+                             answerConceptId="{answer}" />
+                    </template>
+                    <render normAb="normalObs" answer="CIEL:1115" comment="normal" />
+                    <render normAb="abnormalObs" answer="CIEL:512" comment="RASH" />
+                    <render normAb="abnormalObs" answer="CIEL:5245" comment="pallor"/>
+                </repeat>
+
+                <obs class="abnormalObs" conceptId="PIH:SKIN EXAM FINDINGS" answerConceptId="PIH:OTHER NON-CODED"
+                     style="checkbox" showCommentField="true" commentFieldLabel="" />
+                <br/><br/>
+            </div>
+
+            <div>
+                <p class="comment-field">
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="PIH:SKIN EXAM COMMENT" rows="5" cols="45"/>
+                </p>
+            </div>
+        </div>
+</div>

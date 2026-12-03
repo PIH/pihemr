@@ -1,0 +1,33 @@
+<div class="exam-chest-subform">
+    <div id="chest" class="toggle-div">
+        <uimessage code="pihcore.exam.chest_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs exam">
+            <div>
+                <repeat>
+                    <template>
+                            <obs class="{normAb}" style="checkbox"
+                                 conceptId="PIH:CHEST EXAM FINDINGS"
+                                 answerConceptId="{answer}" />
+                    </template>
+                    <render normAb="normalObs" answer="CIEL:1115" comment="normal" />
+                    <render normAb="abnormalObs" answer="PIH:CREPITATIONS" comment="crepitations" />
+                    <render normAb="abnormalObs" answer="PIH:WHEEZE" comment="wheeze"/>
+                    <render normAb="abnormalObs" answer="CIEL:132975" comment="Noisy breathing"/>
+                </repeat>
+
+                    <obs class="abnormalObs" conceptId="PIH:CHEST EXAM FINDINGS"
+                         answerConceptId="CIEL:5622" style="checkbox" showCommentField="true" commentFieldLabel=""/>
+            </div>
+
+            <div>
+                <p class="comment-field">
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="CIEL:160689" rows="5" cols="45"/>
+                </p>
+            </div>
+        </div>
+</div>

@@ -1,0 +1,104 @@
+<div class="exam-gynecology-subform">
+    <div id="gynecology" class="toggle-div">
+        <uimessage code="pihcore.exam.gynecology_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs exam">
+            <div>
+                <repeat>
+                    <template>
+                            <obs class="{switch}" conceptId="PIH:13229"
+                                 answerConceptId="{finding}" style="checkbox"/>
+                    </template>
+                    <render finding="CIEL:1115"   name="Normal"     switch="normalObs" />
+                    <render finding="CIEL:146512" name="GenCandid"  switch="abnormalObs" />
+                    <render finding="CIEL:120147" name="Condyloma"  switch="abnormalObs" />
+                    <render finding="CIEL:118784" name="CervDyspl"  switch="abnormalObs" />
+                    <render finding="CIEL:165162" name="BadSmell"   switch="abnormalObs" />
+                </repeat>
+
+                <repeat>
+                    <template>
+                            <obs class="{switch}" conceptId="PIH:13229"
+                                 answerConceptId="{finding}" answerCode="pihcore.specExam.{name}"
+                                 style="checkbox"/>
+                    </template>
+                    <render finding="CIEL:116995" name="cervicitis" switch="abnormalObs" />
+                </repeat>
+
+                <repeat>
+                    <template>
+                            <obs class="{switch}" conceptId="PIH:13229"
+                                 answerConceptId="{finding}" style="checkbox"/>
+                    </template>
+                    <render finding="CIEL:147967" name="Bartholini" switch="abnormalObs" />
+                    <render finding="CIEL:864"    name="GenUlcer"   switch="abnormalObs" />
+                </repeat>
+
+                <p>
+                    <obs class="abnormalObs" conceptId="PIH:13229"
+                         answerConceptId="CIEL:5622" style="checkbox" showCommentField="true" commentFieldLabel=""/>
+                </p>
+                <br/><br/><br/><br/><br/><br/><br/><br/><br/>
+            </div>
+            <div>
+                <label>
+                    <uimessage code="pihcore.via.long"/>
+                </label>
+                <p class="in-line">
+                    <obs conceptId="CIEL:162816" style="radio"
+                         answerConceptIds="CIEL:1115,CIEL:164808,CIEL:116031"
+                         answerSeparator=""/>
+                </p>
+
+                <!-- Cryotherapy of lesion of cervix -->
+                <obsgroup groupingConceptId="CIEL:1938" showIfEmpty="false">
+                    <span class="small hidden">
+                        <!-- NOTE: Using 6 so it doesn't conflict with the other procedures -->
+                        <obs conceptId="CIEL:1937" defaultValue="6"></obs>
+                    </span>
+                    <obs conceptId="CIEL:1651" style="checkbox"
+                         answerConceptId="CIEL:162812" />
+                </obsgroup>
+
+                <!-- PAP test performed -->
+                <obs conceptId="CIEL:163952" style="checkbox"
+                     answerConceptId="CIEL:1267"
+                     answerCode="pihcore.papTestPerformed" />
+
+                <p class="in-line">
+                    <br/>
+                    <label>
+                        <uimessage code="pihcore.stiSuspected"/>?
+                    </label>
+                    <obs conceptId="CIEL:161558" style="radio"
+                         answerConceptIds="CIEL:1065,CIEL:1066"
+                         answerSeparator=""/>
+                </p>
+
+                <repeat>
+                    <template>
+                            <obs class="{switch}" conceptId="PIH:14365"
+                                 answerConceptId="{finding}"
+                                 style="checkbox"/>
+                    </template>
+                    <render finding="CIEL:120733" name="Chlamydia" />
+                    <render finding="CIEL:117767" name="Gonorrhea" />
+                    <render finding="CIEL:117829" name="Genital herpes" />
+                    <render finding="CIEL:111759" name="hepB" />
+                    <render finding="CIEL:1213"   name="HPV"   />
+                    <render finding="CIEL:117146" name="Trichomoniasis"   />
+                    <render finding="CIEL:148002" name="Bacterial vaginosis (BV)"   />
+                </repeat>
+
+                <p class="comment-field">
+                    <br/>
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="PIH:13231" rows="4" cols="45"/>
+                </p>
+            </div>
+
+        </div>
+</div>

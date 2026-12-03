@@ -1,0 +1,35 @@
+<div class="exam-neuro-subform">
+    <div id="neuro" class="toggle-div">
+        <uimessage code="pihcore.exam.neuro_exam.title"/>
+    </div>
+
+    <div class="collapsible-content two-columns-without-divs exam">
+            <div>
+                <repeat>
+                    <template>
+                            <obs class="{normAb}" style="checkbox"
+                                 conceptId="PIH:NEUROLOGIC EXAM FINDINGS"
+                                 answerConceptId="{answer}" />
+                    </template>
+                    <render normAb="normalObs" answer="CIEL:1115" comment="normal" />
+                    <render normAb="abnormalObs" answer="CIEL:5226" comment="weakness" />
+                    <render normAb="abnormalObs" answer="PIH:NUMBNESS" comment="numbness"/>
+                    <render normAb="abnormalObs" answer="CIEL:117655" comment="hemiplegia"/>
+                    <render normAb="abnormalObs" answer="CIEL:130843" comment="paraplegia"/>
+                </repeat>
+
+                    <obs class="abnormalObs" conceptId="PIH:NEUROLOGIC EXAM FINDINGS"
+                         answerConceptId="CIEL:5622"
+                         style="checkbox" showCommentField="true" commentFieldLabel=""/>
+            </div>
+
+            <div>
+                <p class="comment-field">
+                    <label>
+                        <uimessage code="pihcore.exam.comment"/>
+                    </label>
+                    <obs conceptId="PIH:11570" rows="5" cols="45"/>
+                </p>
+            </div>
+        </div>
+</div>
