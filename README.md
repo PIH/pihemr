@@ -34,29 +34,50 @@ workflow (GitHub Actions, run manually), which uses the shared
 workflow: it runs the Maven release (removes `-SNAPSHOT`, tags the version, bumps to the next snapshot), deploys the
 release and the next snapshot to the OpenMRS JFrog repository, and pushes the Docker image for both.
 
-These are the steps used for ZL 1.83.0 (2026-11-09); the earlier ZL releases followed the same pattern. The other
-country repos have the same workflows and `distro/pom.xml` properties.
+These are the steps used for ZL 1.83.0 (2026-11-09) and ZL 1.84.0 (2026-12-04); the earlier ZL releases followed the
+same pattern. The other country repos have the same workflows and `distro/pom.xml` properties.
 
 1. **Release the frontend and pihemr.** In
    [openmrs-frontend-pihemr](https://github.com/PIH/openmrs-frontend-pihemr/actions) and in
    [pihemr](https://github.com/PIH/pihemr/actions), run **Release new version** (the two can run at the same time).
    For ZL 1.83.0 this released frontend 1.48.0 and pihemr 3.6.0. pihemr's Maven parent, `pihcore`, stays on its
-   SNAPSHOT version; it is not released first.
+   SNAPSHOT version; it is not released first. Wait for both runs to finish before step 2 (pihemr takes about
+   5 minutes, the frontend 15 to 20). Each bumps its master to the next snapshot (e.g. pihemr `3.8.0-SNAPSHOT`,
+   frontend `1.50.0-SNAPSHOT` after 1.84.0); note these for step 4.
 2. **Point the country repo at the released versions.** In the country repo's `distro/pom.xml`, set
    `frontendVersion`, `parentVersion` and `parentContentVersion` to the versions just released (e.g. `1.48.0`,
-   `3.6.0`, `3.6.0`), and commit to master.
+   `3.6.0`, `3.6.0`), and commit to master, directly or through a PR (e.g.
+   [zl-emr#504](https://github.com/PIH/zl-emr/pull/504)). The release workflow releases master, so this must be
+   merged before step 3.
 3. **Release the country repo.** Run **Release new version** in the country repo (e.g.
    [zl-emr](https://github.com/PIH/zl-emr/actions)). For ZL 1.83.0 this pushed `partnersinhealth/zl-emr:1.83.0`
-   and `1.83.0-java8`, and bumped zl-emr to `1.84.0-SNAPSHOT`.
+   and `1.83.0-java8`, tagged `1.83.0`, and bumped zl-emr to `1.84.0-SNAPSHOT`.
 4. **Point the country repo back at snapshots.** Set the same three properties in `distro/pom.xml` to the next
    snapshot versions (e.g. `1.49.0-SNAPSHOT`, `3.7.0-SNAPSHOT`, `3.7.0-SNAPSHOT`) and commit to master, so the
-   country repo builds against the latest frontend and pihemr again.
+   country repo builds against the latest frontend and pihemr again (e.g.
+   [zl-emr#505](https://github.com/PIH/zl-emr/pull/505)).
 5. **Update the CI and demo servers in Puppet.** In
    [mirebalais-puppet](https://github.com/PIH/mirebalais-puppet), open a PR that moves the demo server to the
    released image (e.g. `zl-demo` to `zl-emr:1.83.0-java8`), pins a CI server to the release for release testing if
    wanted (e.g. `hiv-ci` to `zl-emr:1.83.0`), moves servers on the old snapshot to the next one (e.g.
    `ht-his-zl-ci` `package_version` to `1.84.0-SNAPSHOT`), and updates `docs/docker-migration/server-inventory.md`.
-   Example: [mirebalais-puppet#472](https://github.com/PIH/mirebalais-puppet/pull/472).
+   Examples: [mirebalais-puppet#472](https://github.com/PIH/mirebalais-puppet/pull/472) (1.83.0, pins `hiv-ci`) and
+   [mirebalais-puppet#501](https://github.com/PIH/mirebalais-puppet/pull/501) (1.84.0, moves `hiv-ci` back to
+   `latest`). A CI server pinned at the previous release goes back to `latest`: every master build pushes `latest`
+   together with the snapshot tag (e.g. `1.85.0-SNAPSHOT`), and unlike the snapshot tag, `latest` keeps following
+   master after the next release.
+
+   After merging, the country repo's next **Build and deploy** run applies Puppet to its CI instances (for zl-emr:
+   `ci` and `hiv-ci`). The demo server is not one of them and has to be updated by hand. For an `openmrs_docker`
+   instance on the app cluster such as `zl-demo`, on that host:
+
+   ```
+   cd /etc/puppet
+   sudo git pull
+   sudo ./puppet-apply.sh site --instance zl-demo --no-host
+   ```
+
+   `prod-deploy.sh` is not used here: it has no `--instance` option and applies every instance on the host.
 6. **Upgrade production in Puppet.** When the release is ready for production, open a PR that sets
    `package_version` to the release in each production server's `hieradata/*.yaml` (and any `pih_config` changes
    the release needs). Example: [mirebalais-puppet#477](https://github.com/PIH/mirebalais-puppet/pull/477). Deploy
