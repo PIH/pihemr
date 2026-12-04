@@ -18,7 +18,9 @@
 #
 # The instance is stopped at the end but not destroyed, so you can look at it. Remove it with
 # `openmrs-docker <instance> destroy` (it asks for confirmation). In GitHub Actions the runner is
-# thrown away anyway.
+# thrown away anyway. Without --distro-tools-dir, the instance runs from a temporary distro-tools
+# clone that's deleted at the end, so first point it at a checkout you keep:
+# `pihx <instance> use-tools <distro-tools checkout>`.
 
 set -uo pipefail
 
@@ -44,6 +46,7 @@ REPO_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 OCL_DIR="$REPO_DIR/content/configuration/backend_configuration/ocl"
 ZL_EMR_DIR=""
 TOOLS_DIR=""
+TOOLS_CLONED=false
 INSTANCE=""
 SEED_IMAGE="partnersinhealth/zl-emr-seed-haiti:latest"
 PIH_CONFIG="haiti,haiti-central,haiti-local-idgen"
@@ -97,6 +100,9 @@ finish() {
     "$OD" "$INSTANCE" stop >/dev/null 2>&1 || true
     docker image rm "$TEST_IMAGE" >/dev/null 2>&1 || true
   fi
+  if [ "$INSTANCE_CREATED" = true ] && [ "$TOOLS_CLONED" = true ]; then
+    log "$INSTANCE ran from a temporary distro-tools clone, deleted now. Before using it again (destroy included), point it at a distro-tools checkout you keep: pihx $INSTANCE use-tools <dir>"
+  fi
   rm -rf "$WORK_DIR"
   exit "$status"
 }
@@ -132,6 +138,7 @@ instance_version=${EXPORT_VERSION//./-}
 
 if [ -z "$TOOLS_DIR" ]; then
   TOOLS_DIR="$WORK_DIR/distro-tools"
+  TOOLS_CLONED=true
   git clone -q --depth 1 https://github.com/PIH/openmrs-contrib-distro-tools.git "$TOOLS_DIR" \
     || cant_run "couldn't clone PIH/openmrs-contrib-distro-tools"
 fi
