@@ -791,6 +791,10 @@ def entry_from_cells(offered_by, tag_cell, patient_cell):
     m = None if re.match(r'(none|[-\u2013])', tag_cell, re.I) else re.search(r'([A-Z][\w\-]*(?: [\w\-]+){0,4}? Location)\b', tag_cell)
     if m:
         entry['sessionTag'] = m.group(1)
+        # "Consult Note Location and not Oncology Consult Location": `sessionLocationDoesNotHaveTag` in the app loader; the reachability spec logs in at a location without these tags
+        excluded = re.findall(r'\bnot (?:have )?([A-Z][\w\-]*(?: [\w\-]+){0,4}? Location)\b', tag_cell)
+        if excluded:
+            entry['sessionTagNot'] = excluded
     patient = {}
     if re.search(r'\bfemale\b', low_pat):
         patient['gender'] = 'F'

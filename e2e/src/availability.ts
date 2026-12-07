@@ -14,6 +14,9 @@ export interface VisitActionEntry {
   // The location tag the user's session location must carry for the action to show (`sessionLocationHasTag` in the app loader). The reachability spec logs in
   // at a location that has it. Omit when no tag is required.
   sessionTag?: string;
+  // Location tags the session location must NOT carry (`sessionLocationDoesNotHaveTag` in the app loader: vct and the prep forms exclude "Oncology Consult Location").
+  // The reachability spec logs in at a location that has `sessionTag` and none of these. Omit when the action excludes none.
+  sessionTagNot?: string[];
   // The patient the action is offered for (default: an adult, 30 years, any sex). Fill in what the form's "Patient / visit requirement" says.
   // `ageDays` is for the forms of newborns (age < 42 days); it wins over `ageYears`.
   patient?: { gender?: 'M' | 'F'; ageYears?: number; ageDays?: number };

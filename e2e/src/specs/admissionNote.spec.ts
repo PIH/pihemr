@@ -39,7 +39,8 @@ import { specFacts } from '../spec-facts';
 
 const FORM = 'admissionNote.xml';
 const SAVE = '#buttons input.submitButton';
-// The wards of the site (its facts), set before each test: `WARD` has a wristband printer.
+// The wards of the site (its facts), set before each test. Which ward has a wristband printer is not a fact of the site but of the server (a printer configured per
+// location in Manage Printers), so the wristband test looks it up (`wardWithWristbandPrinter`) instead of assuming `WARD`.
 let WARD = '';
 let OTHER_WARD = '';
 const newPatient = (createEntryContext: PihemrFixtures['createEntryContext']) =>
@@ -47,6 +48,18 @@ const newPatient = (createEntryContext: PihemrFixtures['createEntryContext']) =>
 type Context = Awaited<ReturnType<typeof newPatient>>;
 
 const ward = (page: Page) => page.locator('#where select');
+
+// The ward of the open form that has a wristband printer, or undefined when none has. The form prints the ids of the locations with a default wristband printer
+// into its script (`idsOflocationsThatSupportWristbandPrinting`, from `$printer.fn.getLocationsWithDefaultPrinter`), and its ward select has location ids as option values.
+const wardWithWristbandPrinter = async (page: Page): Promise<{ value: string; label: string } | undefined> => {
+  const script = /idsOflocationsThatSupportWristbandPrinting\s*=\s*\[([^\]]*)\]/.exec(await page.content());
+  expect(script, 'the form lists the locations that have a wristband printer').toBeTruthy();
+  const printerLocationIds = [...script![1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  const options = await ward(page)
+    .locator('option')
+    .evaluateAll((items) => items.map((o) => ({ value: (o as HTMLOptionElement).value, label: (o.textContent ?? '').trim() })));
+  return options.find((o) => o.value !== '' && printerLocationIds.includes(o.value));
+};
 const pickDiagnosis = async (page: Page) => {
   await page.locator('#diagnosis-search').fill('mal');
   await page.locator('ul.ui-autocomplete li').first().click();
@@ -133,10 +146,12 @@ test.describe('admissionNote', () => {
     const context = await newPatient(createEntryContext);
     await EntryFormPage.open(page, FORM, context);
     await pickDiagnosis(page);
-    await ward(page).selectOption({ label: WARD });
+    const printerWard = await wardWithWristbandPrinter(page);
+    test.skip(!printerWard, 'no Admission Location ward of this server has a default wristband printer (Manage Printers), so the dialog is never asked');
+    await ward(page).selectOption({ value: printerWard!.value });
     await page.locator(SAVE).click();
     const dialog = page.locator('#print-wristband-dialog');
-    await expect(dialog, `${WARD} has a wristband printer (the site's fact)`).toBeVisible();
+    await expect(dialog, `${printerWard!.label} has a wristband printer (listed by the form)`).toBeVisible();
     await expect(dialog).toContainText('Do you want to print a wristband for this patient?');
     await expect(dialog.locator('button:visible')).toHaveText(['Yes', 'No']);
     expect(await getPatientEncounters(api, context.patient.uuid), 'nothing is saved while the dialog is open').toEqual([]);

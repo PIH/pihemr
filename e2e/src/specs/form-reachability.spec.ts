@@ -8,8 +8,8 @@ import { expect, test } from '../fixtures/test';
 // component flags, the privilege, the location tag, the patient's age and sex); this is the check that the data the skipping rests on is true.
 //
 // For each form with `entry.kind: 'visit-action'` that the profile of the run offers, the test
-//   1. logs in at a location that carries the form's `sessionTag` (its own login: the session location is part of the server-side session, so
-//      changing it in the shared login would change it for the specs running in parallel),
+//   1. logs in at a location that carries the form's `sessionTag` and none of its `sessionTagNot` (its own login: the session location is part of the
+//      server-side session, so changing it in the shared login would change it for the specs running in parallel),
 //   2. opens the visit page of a new synthetic patient (the sex and age of `entry.patient`) with an active visit,
 //   3. expects the visit-actions menu to list the form, and no form that the data says the profile does not offer,
 //   4. clicks the action and expects to arrive at the form.
@@ -29,14 +29,23 @@ const visitActions = (page: Page) =>
     }),
   );
 
-// A location that carries the tag, by REST.
-const locationWithTag = async (api: APIRequestContext, tagName: string): Promise<string> => {
+// A location that carries the tag and none of the excluded tags, by REST. The exclusion matters: an action can require `sessionLocationHasTag(tag)` and
+// `sessionLocationDoesNotHaveTag(other)` (vct and the prep forms: Consult Note Location and not Oncology Consult Location). The first location with the tag
+// is not necessarily one without the other: on zl-demo it is Onkoloji, which has both, so vct was not offered there.
+const locationWithTag = async (api: APIRequestContext, tagName: string, excludedTags: string[] = []): Promise<string> => {
   const tags = (await (await api.get(`locationtag?q=${encodeURIComponent(tagName)}&v=custom:(uuid,name)`)).json()).results as { uuid: string; name: string }[];
   const tag = tags.find((t) => t.name === tagName);
   expect(tag, `the server has no location tag "${tagName}"`).toBeTruthy();
-  const locations = (await (await api.get(`location?tag=${tag!.uuid}&v=custom:(uuid,name)&limit=1`)).json()).results as { uuid: string }[];
+  const locations = (await (await api.get(`location?tag=${tag!.uuid}&v=custom:(uuid,name,tags:(name))&limit=100`)).json()).results as {
+    uuid: string;
+    name: string;
+    tags: { name: string }[];
+  }[];
   expect(locations.length, `no location carries the tag "${tagName}": the form cannot be offered here`).toBeGreaterThan(0);
-  return locations[0].uuid;
+  const location = locations.find((l) => !l.tags.some((t) => excludedTags.includes(t.name)));
+  const without = excludedTags.length > 0 ? ` and none of ${excludedTags.map((t) => `"${t}"`).join(', ')}` : '';
+  expect(location, `no location carries the tag "${tagName}"${without}: the form cannot be offered here`).toBeTruthy();
+  return location!.uuid;
 };
 
 if (availability) {
@@ -57,7 +66,7 @@ if (availability) {
 
       test(`${key}: the visit page offers it${entry.sessionTag ? ` at a ${entry.sessionTag}` : ''} to a patient (${who})`, async ({ playwright, browser, site, api, createEntryContext }) => {
         test.slow(); // creates a patient, logs in, loads the visit page and then the form: well over 30 s on a CI server under 4 workers
-        const sessionLocation = entry.sessionTag ? await locationWithTag(api, entry.sessionTag) : site.sessionLocationUuid;
+        const sessionLocation = entry.sessionTag ? await locationWithTag(api, entry.sessionTag, entry.sessionTagNot) : site.sessionLocationUuid;
         const ctx = await createEntryContext({
           givenName: 'AutoReach',
           familyName: 'Tester',

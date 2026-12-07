@@ -84,8 +84,9 @@ export interface SiteSpecFacts {
   // an encounter of that type.
   'section-review-of-systems'?: { parent: ParentEncounter };
   'section-prescriptions-print'?: { parent: ParentEncounter; drugs: [string, string]; planFormMedication: string };
-  // The Admission Location wards of the site (the ward select of admissionNote.xml, and of the Admission disposition of a consult): `ward` has a wristband printer,
-  // so Save asks "Print wristband?"; `otherWard` does not need to differ in anything but its name.
+  // The Admission Location wards of the site (the ward select of admissionNote.xml, and of the Admission disposition of a consult): `ward` is any of them.
+  // Whether a ward has a wristband printer (Save then asks "Print wristband?") is a setting of the server, not of the site: the wristband test reads it from the form;
+  // `otherWard` does not need to differ in anything but its name.
   admissionNote?: { ward: string; otherWard: string };
   // The one location with the ED Note Location tag (the location select of edNote.xml starts empty and lists only it).
   edNote?: { location: string };
