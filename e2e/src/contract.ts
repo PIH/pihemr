@@ -20,6 +20,31 @@ export interface TestEncounter {
   visitUuid: string;
 }
 
+// The kinds of user the smoke tests log in as: the application role (what the Manage Accounts app calls a capability) of the user.
+export type UserRole = 'physician' | 'pharmacyManager' | 'archivistClerk' | 'sysAdmin' | 'scheduleManager';
+
+export interface CreateUserOptions {
+  givenName?: string;
+  familyName?: string;
+  // Default: unique per run.
+  username?: string;
+  // Default: generated, and different on every run.
+  password?: string;
+  // The user's language (default en).
+  locale?: string;
+  // The user must change the password at the first login.
+  forcePasswordChange?: boolean;
+}
+
+export interface TestUser {
+  uuid: string;
+  personUuid: string;
+  providerUuid: string;
+  username: string;
+  password: string;
+  role: UserRole;
+}
+
 export interface SectionEncounterOptions {
   encounterTypeUuid: string;
   patient?: CreatePatientOptions;

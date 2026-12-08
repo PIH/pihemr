@@ -7,3 +7,6 @@ export * from './view-form-page';
 export * from './form-widgets';
 export * from './provider';
 export * from './sectioned-encounter';
+export * from './app-dashboard-page';
+export * from './login-page';
+export * from './two-factor-prompt';
