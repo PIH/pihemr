@@ -126,9 +126,10 @@ run_side() {
     RESULT_ERROR=""
     if [ "${rc:-1}" -ne 0 ] || [ -z "$RESULT_MS" ]; then
         # First error line only. The server can quote values in messages (duplicate
-        # entry, bad date), so anything inside single quotes is replaced with ?.
+        # entry, bad date), so the text is cut at the first single quote and ? added.
+        # (Replacing quoted pairs would leak the tail of a value containing a quote.)
         line="$(grep -v '^MS:' "$err" | grep -v '\[Warning\]' | grep -v '^$' | head -n 1 \
-            | tr -d '\t\r' | sed "s/'[^']*'/?/g" | cut -c1-200)"
+            | tr -d '\t\r' | sed "s/'.*/?/" | cut -c1-200)"
         RESULT_ERROR="${line:-failed with exit code $rc}"
         RESULT_MS="${RESULT_MS:-0}"
         RESULT_ROWS="-"

@@ -28,7 +28,7 @@ One tab-separated line per file:
 - `slower`: results match, `ms_b` > `--slow-factor` x `ms_a`, and `ms_b` >= `--slow-min-ms`.
 - `differs`: row count or checksum differ.
 - `error:[a] ...` or `error:[b] ...`: the file failed on that server. The text is the first line of
-  the server error with anything in single quotes replaced by `?`, since the server can quote data
+  the server error cut at its first single quote and ended with `?`, since the server can quote data
   values (duplicate entry, bad date). The line number counts the parameter `set` statements the
   tool adds first.
 
@@ -72,3 +72,14 @@ environment, never on a command line.
 `./test-compare-report-sql.sh` starts throwaway MySQL 5.6 and 8.4 containers (names start with
 `uhm3175-t9-`), checks `same`, `differs`, `error`, `slower`, the exit codes, parameters, multi-statement
 files and that no row values appear in the output, and removes the containers when it finishes.
+
+## Things to know
+
+- A missing directory, or a directory with no `*.sql` files, exits 2 (as does bad usage).
+- Each file runs once, A before B, with no warm-up. A cold cache can make the first file's timing
+  slower on whichever server it runs on, and B always runs right after A on the same file.
+- Parameter values are typed by shape: a string parameter that looks numeric (`007`, `12`) is passed
+  bare, as a number. The runtime passes the Java type, so a numeric-looking String would be quoted.
+- A SQL NULL and the string `NULL` hash the same, because `--batch` prints both as `NULL`.
+- Liquibase changesets with `-- DELIMITER` lines are not report SQL and are out of scope; point
+  `--sql-dir` at report SQL only.

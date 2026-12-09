@@ -88,6 +88,14 @@ cat >"$WORK/all/5_error_value.sql" <<'SQL'
 CREATE TEMPORARY TABLE d (n VARCHAR(40) PRIMARY KEY);
 INSERT INTO d VALUES ('SECRETVALUE-dup'), ('SECRETVALUE-dup');
 SQL
+# Duplicate value containing an apostrophe: the message must be cut before it.
+cat >"$WORK/all/6_error_apostrophe.sql" <<'SQL'
+CREATE TEMPORARY TABLE d2 (n VARCHAR(40) PRIMARY KEY);
+INSERT INTO d2 VALUES ('SECRETVALUE-O''Brien-dup'), ('SECRETVALUE-O''Brien-dup');
+SQL
+# Window function: a syntax error on 5.6 only, so the error is on A.
+mkdir "$WORK/aonly"
+echo "SELECT id, ROW_NUMBER() OVER (ORDER BY id) FROM t_same;" >"$WORK/aonly/7_error_a_only.sql"
 cp "$WORK/all/4_slower.sql" "$WORK/slow/"
 
 # Temp table, SET, comments, and a final SELECT; parameters of each form.
@@ -114,6 +122,13 @@ check "slower" $([ "$(status_of 4_slower.sql)" = "slower" ] && echo 0 || echo 1)
 check "error with quoted value" $(status_of 5_error_value.sql | grep -q '^error:' && echo 0 || echo 1)
 check "row counts for differs file are 2 and 3" $(awk -F'\t' '$1 == "2_differs.sql" && $2 == 2 && $3 == 3 { f = 1 } END { exit !f }' "$OUT" && echo 0 || echo 1)
 check "no row values in output or stderr" $(cat "$OUT" "$WORK/all.err" | grep -q SECRETVALUE && echo 1 || echo 0)
+check "error with apostrophe in value is cut at the first quote" $(status_of 6_error_apostrophe.sql | grep -q '^error:\[a\] ERROR 1062 (23000) at line [0-9]*: Duplicate entry ?$' && echo 0 || echo 1)
+check "no fragment of the apostrophe value in output or stderr" $(cat "$OUT" "$WORK/all.err" | grep -qE 'Brien|dup|SECRET' && echo 1 || echo 0)
+
+"$TOOL" --a="$A_NAME:3306:root" --b="$B_NAME:3306:root" --database=openmrs \
+    --sql-dir="$WORK/aonly" --docker-network="$NET" >"$WORK/aonly.out" 2>&1
+check "exit 1 when the error is on A only" $([ $? -eq 1 ] && echo 0 || echo 1)
+check "error on A only is error:[a]" $(grep -q 'error:\[a\] ERROR 1064' "$WORK/aonly.out" && echo 0 || echo 1)
 
 "$TOOL" --a="$A_NAME:3306:root" --b="$B_NAME:3306:root" --database=openmrs \
     --sql-dir="$WORK/slow" --docker-network="$NET" >"$WORK/slow.out" 2>&1
