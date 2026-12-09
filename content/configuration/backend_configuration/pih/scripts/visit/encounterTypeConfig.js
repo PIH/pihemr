@@ -1204,10 +1204,9 @@ angular.module("encounterTypeConfig", [])
             editUrl: hfeStandardEditUrl,
             showOnVisitList: true,
             sections: [
-                chiefComplaint,
+                tbHistory,
                 primaryCareExam,
                 generalVaccinations,
-                pedsFoodAndSupplements,
                 primaryCareDx,
                 tbPlan
             ]
