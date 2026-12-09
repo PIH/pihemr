@@ -21,7 +21,7 @@
                     <obs class="abnormalObs" conceptId="PIH:ABDOMINAL EXAM FINDINGS"
                          answerConceptId="PIH:OTHER NON-CODED" style="checkbox" showCommentField="true"
                          commentFieldLabel=""/>
-                <br/><br/>
+
             </div>
 
             <div>

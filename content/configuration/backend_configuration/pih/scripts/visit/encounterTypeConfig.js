@@ -1172,7 +1172,7 @@ angular.module("encounterTypeConfig", [])
             label: "pihcore.history.label",
             icon: "fas fa-fw fa-history",
             classes: "indent",
-            shortTemplate: "templates/sections/primaryCareHistorySectionShort.page",
+            shortTemplate: "templates/sections/tbHistorySectionShort.page",
             longTemplate: "templates/sections/viewSectionWithHtmlFormLong.page",
             templateModelUrl: "/htmlformentryui/htmlform/viewEncounterWithHtmlForm/getAsHtml.action?encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-tb-history.xml"),
             editUrl: "/htmlformentryui/htmlform/editHtmlFormWithStandardUi.page?patientId={{visit.patient.uuid}}&visitId={{visit.uuid}}&encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-tb-history.xml") + "&returnUrl={{returnUrl}}&breadcrumbOverride={{breadcrumbOverride}}"
