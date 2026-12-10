@@ -49,6 +49,10 @@ exports in pihcore go through it, for example `StatusDataEvaluator` in pihcore):
   numbers go in bare, everything else is quoted (so a date is passed as `2024-01-31`). No null.
 - Statements are run one at a time in one session with autocommit off (and rolled back, since reports
   only query). The tool sets `autocommit=0` and lets the `mysql` client split the file.
+- The runtime talks UTF-8, so the session is utf8mb4 on both servers (`set names utf8mb4`, ahead of
+  `autocommit`). Without it the `mysql:8.4` client falls back to latin1, which makes `@` variables
+  latin1: 8.4 then fails with "Illegal mix of collations" where the runtime does not, and values
+  outside latin1 come back converted.
 - Every statement that returns a result set adds its rows to the result. Normally only the final
   `SELECT` returns rows, so that is the result; if a file returns more than one result set, the
   rows of all of them are counted, as at runtime. Column names are not part of the checksum.

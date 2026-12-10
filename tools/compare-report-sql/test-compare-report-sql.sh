@@ -98,6 +98,11 @@ mkdir "$WORK/aonly"
 echo "SELECT id, ROW_NUMBER() OVER (ORDER BY id) FROM t_same;" >"$WORK/aonly/7_error_a_only.sql"
 cp "$WORK/all/4_slower.sql" "$WORK/slow/"
 
+# The runtime (JDBC) talks UTF-8; a client that falls back to latin1 makes @-variables latin1 and
+# fails or converts what the runtime does not.
+mkdir "$WORK/charset"
+echo "SELECT id FROM t_same WHERE @@character_set_client = 'utf8mb4' AND @@character_set_connection = 'utf8mb4' AND @@character_set_results = 'utf8mb4';" >"$WORK/charset/charset.sql"
+
 # Temp table, SET, comments, and a final SELECT; parameters of each form.
 cat >"$WORK/multi/multi.sql" <<'SQL'
 -- comment line
@@ -140,6 +145,10 @@ check "slower reported" $(grep -q 'slower$' "$WORK/slow.out" && echo 0 || echo 1
     --param label="O'Brien" --param flag=true --param startDate=2024-01-31 >"$WORK/multi.out" 2>&1
 check "multi-statement file with parameters: exit 0" $([ $? -eq 0 ] && echo 0 || echo 1)
 check "multi-statement file takes the final result (2 rows)" $(awk -F'\t' '$2 == 2 && $3 == 2 && $8 == "same" { f = 1 } END { exit !f }' "$WORK/multi.out" && echo 0 || echo 1)
+
+"$TOOL" --a="$A_NAME:3306:root" --b="$B_NAME:3306:root" --database=openmrs \
+    --sql-dir="$WORK/charset" --docker-network="$NET" >"$WORK/charset.out" 2>&1
+check "connects as utf8mb4, like the runtime (3 rows on each side)" $(awk -F'\t' '$2 == 3 && $3 == 3 { f = 1 } END { exit !f }' "$WORK/charset.out" && echo 0 || echo 1)
 
 if [ "$FAILS" -ne 0 ]; then
     echo "$FAILS check(s) failed"

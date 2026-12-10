@@ -76,7 +76,10 @@ trap 'rm -rf "$WORK"' EXIT
 # each parameter becomes "set @name=<value>" ahead of the file's own statements.
 # Numbers and booleans go in bare, everything else (dates included, as yyyy-MM-dd)
 # is quoted with single quotes doubled.
-SETUP="set autocommit=0;"
+# utf8mb4 on both servers, as the runtime talks UTF-8. Set again after connecting because an 8.4 client
+# asks for utf8mb4 with a collation 5.6 does not know, and 5.6 then falls back to its default (latin1).
+# On the same line as autocommit, so error line numbers count as before.
+SETUP="set names utf8mb4; set autocommit=0;"
 for p in "${PARAMS[@]+"${PARAMS[@]}"}"; do
     name="${p%%=*}"
     value="${p#*=}"
@@ -96,7 +99,8 @@ done
 # if the run failed, RESULT_ERROR.
 #
 # The runtime appends the rows of every statement that returns a result set, so
-# --skip-column-names with --batch (one line per row) gives the same rows. Rows
+# --skip-column-names with --batch (one line per row) gives the same rows. utf8mb4, as the runtime
+# talks UTF-8: the image's client would otherwise fall back to latin1 and make @-variables latin1. Rows
 # are sorted and hashed on the way through and never stored or printed.
 run_side() {
     local host="$1" port="$2" user="$3" password="$4" file="$5"
@@ -114,7 +118,8 @@ run_side() {
                 e=$(date +%s%N)
                 echo "MS:$(( (e - s) / 1000000 ))" >&2
                 exit $rc' _ \
-            -h "$host" -P "$port" -u "$user" --batch --skip-column-names "$DATABASE" 2>"$err" \
+            -h "$host" -P "$port" -u "$user" --default-character-set=utf8mb4 \
+            --batch --skip-column-names "$DATABASE" 2>"$err" \
         | LC_ALL=C sort -T "$WORK" \
         | awk -v cf="$count" '{ n++; print } END { print n + 0 > cf }' \
         | sha256sum | cut -d' ' -f1 >"$sum"
