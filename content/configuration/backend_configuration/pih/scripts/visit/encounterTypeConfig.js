@@ -1189,7 +1189,6 @@ angular.module("encounterTypeConfig", [])
             sections: [
                 tbHistory,
                 primaryCareExam,
-                generalVaccinations,
                 primaryCareDx,
                 tbPlan
             ]
@@ -1206,7 +1205,6 @@ angular.module("encounterTypeConfig", [])
             sections: [
                 tbHistory,
                 primaryCareExam,
-                generalVaccinations,
                 primaryCareDx,
                 tbPlan
             ]
