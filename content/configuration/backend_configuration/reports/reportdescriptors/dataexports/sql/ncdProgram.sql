@@ -239,37 +239,31 @@ OR p.outcome_concept_id = (SELECT concept_id FROM report_mapping rm_dispostion W
 
 UPDATE temp_ncd_program p
 -- last collected HbA1c test
-LEFT OUTER JOIN
-(SELECT person_id, value_numeric, HbA1c_test.encounter_id, DATE(obs_datetime), DATE(edate.encounter_datetime) HbA1c_coll_date FROM obs HbA1c_test JOIN encounter
-    edate ON edate.patient_id = HbA1c_test.person_id AND HbA1c_test.encounter_id = edate.encounter_id AND
-    HbA1c_test.voided = 0 AND HbA1c_test.concept_id =
-    (SELECT concept_id FROM report_mapping rm_HbA1c WHERE rm_HbA1c.source = 'PIH' AND rm_HbA1c.code = 'HbA1c') AND
-    obs_datetime IN (SELECT MAX(obs_datetime) FROM obs o2 WHERE o2.voided = 0 AND o2.concept_id = (SELECT concept_id FROM report_mapping rm_HbA1c
-    WHERE rm_HbA1c.source = 'PIH' AND rm_HbA1c.code = 'HbA1c')
-    GROUP BY o2.person_id)) HbA1c_results ON HbA1c_results.person_id = p.patient_id
-LEFT OUTER JOIN obs HbA1c_date ON HbA1c_date.encounter_id = HbA1c_results.encounter_id AND HbA1c_date.voided = 0
+LEFT OUTER JOIN obs HbA1c_test ON HbA1c_test.obs_id =
+(SELECT o2.obs_id FROM obs o2 WHERE o2.person_id = p.patient_id AND o2.voided = 0 AND o2.encounter_id IS NOT NULL
+    AND o2.concept_id = (SELECT concept_id FROM report_mapping rm_HbA1c WHERE rm_HbA1c.source = 'PIH' AND rm_HbA1c.code = 'HbA1c')
+    ORDER BY o2.obs_datetime DESC, o2.obs_id DESC LIMIT 1)
+LEFT OUTER JOIN encounter edate ON edate.encounter_id = HbA1c_test.encounter_id
+LEFT OUTER JOIN obs HbA1c_date ON HbA1c_date.encounter_id = HbA1c_test.encounter_id AND HbA1c_date.voided = 0
 AND HbA1c_date.concept_id =
 (SELECT concept_id FROM report_mapping rm_HbA1c_date WHERE rm_HbA1c_date.source = 'PIH' AND rm_HbA1c_date.code = 'DATE OF LABORATORY TEST')
-SET p.HbA1c_result = HbA1c_results.value_numeric,
-p.HbA1c_collection_date = HbA1c_results.HbA1c_coll_date,
+SET p.HbA1c_result = HbA1c_test.value_numeric,
+p.HbA1c_collection_date = DATE(edate.encounter_datetime),
 p.HbA1c_result_date = DATE(HbA1c_date.value_datetime);
 
 UPDATE temp_ncd_program p
 -- last collected Creatinine test
-LEFT OUTER JOIN
-(SELECT person_id, value_numeric, creat_test.encounter_id, DATE(obs_datetime), DATE(edate.encounter_datetime) creat_coll_date FROM obs creat_test JOIN encounter
-    edate ON edate.patient_id = creat_test.person_id AND creat_test.encounter_id = edate.encounter_id AND
-    creat_test.voided = 0 AND creat_test.concept_id =
-    (SELECT concept_id FROM report_mapping rm_syst WHERE rm_syst.source = 'PIH' AND rm_syst.code = 'Creatinine mg per dL') AND
-    obs_datetime IN (SELECT MAX(obs_datetime) FROM obs o2 WHERE o2.voided = 0 AND o2.concept_id = (SELECT concept_id FROM report_mapping rm_syst
-    WHERE rm_syst.source = 'PIH' AND rm_syst.code = 'HbA1c')
-    GROUP BY o2.person_id)) creat_results ON creat_results.person_id = p.patient_id
-LEFT OUTER JOIN obs creat_date ON creat_date.encounter_id = creat_results.encounter_id
+LEFT OUTER JOIN obs creat_test ON creat_test.obs_id =
+(SELECT o2.obs_id FROM obs o2 WHERE o2.person_id = p.patient_id AND o2.voided = 0 AND o2.encounter_id IS NOT NULL
+    AND o2.concept_id = (SELECT concept_id FROM report_mapping rm_syst WHERE rm_syst.source = 'PIH' AND rm_syst.code = 'Creatinine mg per dL')
+    ORDER BY o2.obs_datetime DESC, o2.obs_id DESC LIMIT 1)
+LEFT OUTER JOIN encounter edate ON edate.encounter_id = creat_test.encounter_id
+LEFT OUTER JOIN obs creat_date ON creat_date.encounter_id = creat_test.encounter_id
 AND creat_date.concept_id =
 (SELECT concept_id FROM report_mapping rm_creat_date WHERE rm_creat_date.source = 'PIH' AND rm_creat_date.code = 'DATE OF LABORATORY TEST')
    AND creat_date.voided = 0
-SET p.creatinine_result = creat_results.value_numeric ,
-p.creatinine_collection_date = DATE(creat_results.creat_coll_date),
+SET p.creatinine_result = creat_test.value_numeric,
+p.creatinine_collection_date = DATE(edate.encounter_datetime),
 p.creatinine_result_date = DATE(creat_date.value_datetime);
 
 UPDATE temp_ncd_program p
