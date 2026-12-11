@@ -234,7 +234,7 @@ update temp_dx_patient set gender = gender(patient_id);
 update temp_dx_patient t
 inner join person p on p.person_id  = t.patient_id
 set t.birthdate = p.birthdate,
-	t.birthdate_estimated = t.birthdate_estimated;
+	t.birthdate_estimated = p.birthdate_estimated;
 
 update temp_dx_patient t
 inner join person_address a on a.person_address_id =
