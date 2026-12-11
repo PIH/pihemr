@@ -81,8 +81,8 @@ set t.dose = d.dose,
 ;
 
 update temp_orders t
-inner join order_frequency of on t.frequency_id = of.order_frequency_id 
-set frequency = concept_name(of.concept_id, @locale);
+inner join order_frequency ofreq on t.frequency_id = ofreq.order_frequency_id 
+set frequency = concept_name(ofreq.concept_id, @locale);
 
 update temp_orders t
 inner join drug d on d.drug_id = t.drug_id
