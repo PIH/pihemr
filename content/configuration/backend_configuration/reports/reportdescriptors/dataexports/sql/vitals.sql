@@ -174,7 +174,7 @@ SELECT
     provider,
     weight_kg,
     height_cm,
-    ROUND(weight_kg / ((height_cm / 100) * (height_cm / 100)),1) AS bmi,
+    CAST(ROUND(weight_kg / ((height_cm / 100) * (height_cm / 100)),1) AS DECIMAL(10,1)) AS bmi,
     muac,
     temp_c,
     heart_rate,

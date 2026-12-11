@@ -34,7 +34,9 @@ admission_status_n.name as admission_status
 FROM patient p
 
 --Most recent ZL EMR ID
-INNER JOIN (SELECT patient_id, identifier, location_id FROM patient_identifier WHERE identifier_type = @zlId AND voided = 0 AND preferred = 1 ORDER BY date_created DESC) zl ON p.patient_id = zl.patient_id
+INNER JOIN patient_identifier zl ON zl.patient_id = p.patient_id AND zl.patient_identifier_id =
+    (SELECT pi.patient_identifier_id FROM patient_identifier pi WHERE pi.patient_id = p.patient_id AND pi.identifier_type = @zlId AND pi.voided = 0 AND pi.preferred = 1
+     ORDER BY pi.date_created DESC, pi.patient_identifier_id DESC LIMIT 1)
 
 --ZL EMR ID location
 INNER JOIN location zl_loc ON zl.location_id = zl_loc.location_id
@@ -45,9 +47,13 @@ LEFT OUTER JOIN person_attribute un ON p.patient_id = un.person_id AND un.person
 INNER JOIN person pr ON p.patient_id = pr.person_id AND pr.voided = 0
 
 -- Most recent address
-LEFT OUTER JOIN (SELECT * FROM person_address WHERE voided = 0 ORDER BY date_created DESC) pa ON p.patient_id = pa.person_id
+LEFT OUTER JOIN person_address pa ON pa.person_id = p.patient_id AND pa.person_address_id =
+    (SELECT pa2.person_address_id FROM person_address pa2 WHERE pa2.person_id = p.patient_id AND pa2.voided = 0
+     ORDER BY pa2.date_created DESC, pa2.person_address_id DESC LIMIT 1)
 
-INNER JOIN (SELECT person_id, given_name, family_name FROM person_name WHERE voided = 0 ORDER BY date_created desc) n ON p.patient_id = n.person_id
+INNER JOIN person_name n ON n.person_id = p.patient_id AND n.person_name_id =
+    (SELECT n2.person_name_id FROM person_name n2 WHERE n2.person_id = p.patient_id AND n2.voided = 0
+     ORDER BY n2.date_created DESC, n2.person_name_id DESC LIMIT 1)
 
 INNER JOIN encounter e ON p.patient_id = e.patient_id and e.voided = 0 AND e.encounter_type = @postOpNoteEnc
 

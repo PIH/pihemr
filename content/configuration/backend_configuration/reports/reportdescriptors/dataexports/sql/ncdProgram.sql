@@ -27,8 +27,8 @@ INSERT INTO temp_ncd_last_ncd_enc(patient_id, encounter_datetime)
   AND encounter_type IN (@NCDInitEnc, @NCDFollowEnc) GROUP BY patient_id ORDER BY patient_id;
 
 UPDATE temp_ncd_last_ncd_enc tlne
-INNER JOIN encounter e ON tlne.patient_id = e.patient_id AND tlne.encounter_datetime = e.encounter_datetime AND e.encounter_type IN (@NCDInitEnc, @NCDFollowEnc)
-SET tlne.encounter_id = e.encounter_id;
+SET tlne.encounter_id = (SELECT e.encounter_id FROM encounter e WHERE e.patient_id = tlne.patient_id AND e.encounter_datetime = tlne.encounter_datetime
+    AND e.encounter_type IN (@NCDInitEnc, @NCDFollowEnc) AND e.voided = 0 ORDER BY e.encounter_id DESC LIMIT 1);
 
 -- set the secs to 00:00
 UPDATE temp_ncd_last_ncd_enc tlne
@@ -37,35 +37,58 @@ SET tlne.encounter_obs_date = DATE(encounter_datetime);
 -- weight
 DROP TEMPORARY TABLE IF EXISTS temp_table_weight;
 CREATE TEMPORARY TABLE temp_table_weight
-(SELECT person_id, DATE(obs_datetime) obsdatetime, value_numeric FROM obs WHERE voided = 0 AND concept_id = 
+(SELECT obs_id, person_id, DATE(obs_datetime) obsdatetime, value_numeric FROM obs WHERE voided = 0 AND concept_id = 
 (SELECT concept_id FROM report_mapping rm_syst WHERE rm_syst.source = 'PIH' AND rm_syst.code = 'WEIGHT (KG)'));
+CREATE INDEX temp_table_weight_obs_id ON temp_table_weight (obs_id);
+-- one obs per person and day: the last entered
+DROP TEMPORARY TABLE IF EXISTS temp_table_weight_pick;
+CREATE TEMPORARY TABLE temp_table_weight_pick
+(SELECT person_id, obsdatetime, MAX(obs_id) obs_id FROM temp_table_weight GROUP BY person_id, obsdatetime);
+CREATE INDEX temp_table_weight_pick_person_date ON temp_table_weight_pick (person_id, obsdatetime);
 
 UPDATE temp_ncd_last_ncd_enc tlne
-LEFT OUTER JOIN temp_table_weight weight ON weight.person_id = tlne.patient_id AND weight.obsdatetime = tlne.encounter_obs_date
+LEFT OUTER JOIN temp_table_weight_pick weight_pick ON weight_pick.person_id = tlne.patient_id AND weight_pick.obsdatetime = tlne.encounter_obs_date
+LEFT OUTER JOIN temp_table_weight weight ON weight.obs_id = weight_pick.obs_id
 SET tlne.weight = weight.value_numeric;
 
 -- Blood Pressure 
 DROP TEMPORARY TABLE IF EXISTS temp_table_sys_bp;
 CREATE TEMPORARY TABLE temp_table_sys_bp
-(SELECT person_id, DATE(obs_datetime) obsdatetime, value_numeric FROM obs WHERE voided = 0 AND concept_id = 
+(SELECT obs_id, person_id, DATE(obs_datetime) obsdatetime, value_numeric FROM obs WHERE voided = 0 AND concept_id = 
 (SELECT concept_id FROM report_mapping rm_syst WHERE rm_syst.source = 'PIH' AND rm_syst.code = 'Systolic Blood Pressure'));
+CREATE INDEX temp_table_sys_bp_obs_id ON temp_table_sys_bp (obs_id);
+-- one obs per person and day: the last entered
+DROP TEMPORARY TABLE IF EXISTS temp_table_sys_bp_pick;
+CREATE TEMPORARY TABLE temp_table_sys_bp_pick
+(SELECT person_id, obsdatetime, MAX(obs_id) obs_id FROM temp_table_sys_bp GROUP BY person_id, obsdatetime);
+CREATE INDEX temp_table_sys_bp_pick_person_date ON temp_table_sys_bp_pick (person_id, obsdatetime);
 
 UPDATE temp_ncd_last_ncd_enc tlne
         LEFT OUTER JOIN
-    temp_table_sys_bp systolic_bp ON systolic_bp.person_id = tlne.patient_id
-        AND systolic_bp.obsdatetime = tlne.encounter_obs_date 
+    temp_table_sys_bp_pick systolic_pick ON systolic_pick.person_id = tlne.patient_id
+        AND systolic_pick.obsdatetime = tlne.encounter_obs_date
+        LEFT OUTER JOIN
+    temp_table_sys_bp systolic_bp ON systolic_bp.obs_id = systolic_pick.obs_id 
 SET 
     tlne.bp_systolic = systolic_bp.value_numeric;
 
 DROP TEMPORARY TABLE IF EXISTS temp_table_dia_bp;
 CREATE TEMPORARY TABLE temp_table_dia_bp
-(SELECT person_id, DATE(obs_datetime) obsdatetime, value_numeric FROM obs WHERE voided = 0 AND concept_id = 
+(SELECT obs_id, person_id, DATE(obs_datetime) obsdatetime, value_numeric FROM obs WHERE voided = 0 AND concept_id = 
 (SELECT concept_id FROM report_mapping rm_syst WHERE rm_syst.source = 'PIH' AND rm_syst.code = 'Diastolic Blood Pressure'));
+CREATE INDEX temp_table_dia_bp_obs_id ON temp_table_dia_bp (obs_id);
+-- one obs per person and day: the last entered
+DROP TEMPORARY TABLE IF EXISTS temp_table_dia_bp_pick;
+CREATE TEMPORARY TABLE temp_table_dia_bp_pick
+(SELECT person_id, obsdatetime, MAX(obs_id) obs_id FROM temp_table_dia_bp GROUP BY person_id, obsdatetime);
+CREATE INDEX temp_table_dia_bp_pick_person_date ON temp_table_dia_bp_pick (person_id, obsdatetime);
 
 UPDATE temp_ncd_last_ncd_enc tlne
         LEFT OUTER JOIN
-    temp_table_dia_bp diastolic_bp ON diastolic_bp.person_id = tlne.patient_id
-        AND diastolic_bp.obsdatetime = tlne.encounter_obs_date 
+    temp_table_dia_bp_pick diastolic_pick ON diastolic_pick.person_id = tlne.patient_id
+        AND diastolic_pick.obsdatetime = tlne.encounter_obs_date
+        LEFT OUTER JOIN
+    temp_table_dia_bp diastolic_bp ON diastolic_bp.obs_id = diastolic_pick.obs_id 
 SET 
     tlne.bp_diastolic = diastolic_bp.value_numeric;
   
@@ -81,8 +104,8 @@ INSERT INTO temp_ncd_first_ncd_enc(patient_id, encounter_datetime)
   AND encounter_type IN (@NCDInitEnc, @NCDFollowEnc) GROUP BY patient_id ORDER BY patient_id;
 
 UPDATE temp_ncd_first_ncd_enc tfne
-INNER JOIN encounter e ON tfne.patient_id = e.patient_id AND tfne.encounter_datetime = e.encounter_datetime AND e.encounter_type IN (@NCDInitEnc, @NCDFollowEnc)
-SET tfne.encounter_id = e.encounter_id;
+SET tfne.encounter_id = (SELECT e.encounter_id FROM encounter e WHERE e.patient_id = tfne.patient_id AND e.encounter_datetime = tfne.encounter_datetime
+    AND e.encounter_type IN (@NCDInitEnc, @NCDFollowEnc) AND e.voided = 0 ORDER BY e.encounter_id ASC LIMIT 1);
 
 -- ncd program
 CREATE TEMPORARY TABLE temp_ncd_program(
@@ -311,7 +334,7 @@ GROUP BY person_id ORDER BY person_id
 DROP TEMPORARY TABLE IF EXISTS temp_baseline_ncd_meds;
 CREATE TEMPORARY TABLE temp_baseline_ncd_meds
 (
-SELECT tsnm.person_id, concept_id, baseline_date_ncd_meds, GROUP_CONCAT(ncd_meds SEPARATOR " | ") baseline_ncd_meds FROM temp_stage_ncd_meds tsnm INNER JOIN temp_baseline_ncd_meds_date tbnmd
+SELECT tsnm.person_id, concept_id, baseline_date_ncd_meds, GROUP_CONCAT(ncd_meds ORDER BY ncd_meds SEPARATOR " | ") baseline_ncd_meds FROM temp_stage_ncd_meds tsnm INNER JOIN temp_baseline_ncd_meds_date tbnmd
 ON tsnm.person_id = tbnmd.person_id AND tsnm.obs_datetime = tbnmd.baseline_date_ncd_meds GROUP BY tsnm.person_id
 );
 
@@ -319,7 +342,7 @@ ON tsnm.person_id = tbnmd.person_id AND tsnm.obs_datetime = tbnmd.baseline_date_
 DROP TEMPORARY TABLE IF EXISTS temp_latest_ncd_meds;
 CREATE TEMPORARY TABLE temp_latest_ncd_meds
 (
-SELECT tsnm.person_id, concept_id, latest_date_ncd_meds, GROUP_CONCAT(ncd_meds SEPARATOR " | ") latest_ncd_meds FROM temp_stage_ncd_meds tsnm INNER JOIN temp_latest_ncd_meds_date tlnmd
+SELECT tsnm.person_id, concept_id, latest_date_ncd_meds, GROUP_CONCAT(ncd_meds ORDER BY ncd_meds SEPARATOR " | ") latest_ncd_meds FROM temp_stage_ncd_meds tsnm INNER JOIN temp_latest_ncd_meds_date tlnmd
 ON tsnm.person_id = tlnmd.person_id AND tsnm.obs_datetime = tlnmd.latest_date_ncd_meds GROUP BY tlnmd.person_id
 );
 
@@ -484,7 +507,7 @@ AND voided = 0 AND encounter_id IN (SELECT encounter_id FROM encounter WHERE voi
 DROP TEMPORARY TABLE IF EXISTS temp_final_ncd_nyha;
 CREATE TEMPORARY TABLE temp_final_ncd_nyha
 (
-SELECT person_id, concept_id, GROUP_CONCAT(nyha SEPARATOR " | ") last_nyha_classes, obsdatetime FROM temp_stage_ncd_nyha INNER JOIN
+SELECT person_id, concept_id, GROUP_CONCAT(nyha ORDER BY nyha SEPARATOR " | ") last_nyha_classes, obsdatetime FROM temp_stage_ncd_nyha INNER JOIN
 temp_ncd_program ON temp_ncd_program.patient_id = temp_stage_ncd_nyha.person_id AND temp_ncd_program.last_ncd_encounter = temp_stage_ncd_nyha.obsdatetime
 GROUP BY temp_stage_ncd_nyha.person_id
 );

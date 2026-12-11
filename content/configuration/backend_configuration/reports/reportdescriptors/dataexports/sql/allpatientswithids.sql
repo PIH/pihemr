@@ -67,7 +67,7 @@ INNER JOIN person_address pa on pa.person_address_id =
 	(select person_address_id from person_address pa2
 	where pa2.person_id = t.patient_id
 	and pa2.voided = 0
-	order by preferred desc, date_created desc limit 1)
+	order by preferred desc, date_created desc, person_address_id desc limit 1)
 LEFT OUTER JOIN address_hierarchy_entry ahe_country on ahe_country.level_id = 1 and ahe_country.name = pa.country
 LEFT OUTER JOIN address_hierarchy_entry ahe_dept on ahe_dept.level_id = 2 and ahe_dept.parent_id = ahe_country.address_hierarchy_entry_id and ahe_dept.name = pa.state_province
 LEFT OUTER JOIN address_hierarchy_entry ahe_commune on ahe_commune.level_id = 3 and ahe_commune.parent_id = ahe_dept.address_hierarchy_entry_id and ahe_commune.name = pa.city_village

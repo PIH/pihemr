@@ -7,16 +7,18 @@ CONCAT(pn_ch.given_name, ' ',pn_ch.family_name) "changed_by",
 a.allergen_type,
 cn_allergen.name 'allergen',
 cn_severity.name 'severity',
-group_concat(cn_reaction.name separator ',') 'reaction',
+group_concat(cn_reaction.name order by ar.allergy_reaction_id separator ',') 'reaction',
 a.comments "comments"
 FROM patient p
 INNER JOIN allergy a on a.patient_id = p.patient_id and a.voided = 0
 -- Most recent Dossier ID
-LEFT OUTER JOIN (SELECT patient_id, identifier, location_id FROM patient_identifier WHERE identifier_type =@dosId
-            AND voided = 0 ORDER BY date_created DESC) dos ON p.patient_id = dos.patient_id
+LEFT OUTER JOIN patient_identifier dos ON dos.patient_id = p.patient_id AND dos.patient_identifier_id =
+    (SELECT pi.patient_identifier_id FROM patient_identifier pi WHERE pi.patient_id = p.patient_id AND pi.identifier_type = @dosId AND pi.voided = 0
+     ORDER BY pi.date_created DESC, pi.patient_identifier_id DESC LIMIT 1)
 -- Most recent ZL EMR ID
-INNER JOIN (SELECT patient_id, identifier, location_id FROM patient_identifier WHERE identifier_type =@zlId
-            AND voided = 0 AND preferred = 1 ORDER BY date_created DESC) zl ON p.patient_id = zl.patient_id
+INNER JOIN patient_identifier zl ON zl.patient_id = p.patient_id AND zl.patient_identifier_id =
+    (SELECT pi.patient_identifier_id FROM patient_identifier pi WHERE pi.patient_id = p.patient_id AND pi.identifier_type = @zlId AND pi.voided = 0 AND pi.preferred = 1
+     ORDER BY pi.date_created DESC, pi.patient_identifier_id DESC LIMIT 1)
 -- ZL EMR ID location
 INNER JOIN location zl_loc ON zl.location_id = zl_loc.location_id
 -- Provider Name

@@ -155,7 +155,7 @@ update temp_history set presenting_history = obs_value_text(encounter_id, 'PIH',
 -- referral section
 update temp_history t
 inner join 
-  (select encounter_id, group_concat(concept_name(o.value_coded,@locale)) irs from obs o
+  (select encounter_id, group_concat(concept_name(o.value_coded,@locale) order by o.obs_id) irs from obs o
   where o.voided = 0 and o.concept_id = concept_from_mapping('PIH','Type of referring service')
   and o.value_coded in 
     (concept_from_mapping('CIEL','165018'),

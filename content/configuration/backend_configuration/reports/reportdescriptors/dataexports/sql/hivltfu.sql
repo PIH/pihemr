@@ -6,7 +6,7 @@ select name into @hivDispensingEncName from encounter_type where encounter_type_
 select person_attribute_type_id into @phoneNumber from person_attribute_type where uuid = '14d4f066-15f5-102d-96e4-000c29c2a5d7';
 select encounter_type_id into @hivAdultIntakeEncType from encounter_type where uuid = 'c31d306a-40c4-11e7-a919-92ebcb67fe33';
 select encounter_type_id into @hivAdultFollowupEncType from encounter_type where uuid = 'c31d3312-40c4-11e7-a919-92ebcb67fe33';
-select group_concat(name) into @hivVisitEncTypes from encounter_type where encounter_type_id in (@hivAdultIntakeEncType, @hivAdultFollowupEncType);
+select group_concat(name order by name) into @hivVisitEncTypes from encounter_type where encounter_type_id in (@hivAdultIntakeEncType, @hivAdultFollowupEncType);
 select program_workflow_id into @HIVTreatmentStatus from program_workflow where uuid = 'aba55bfe-9490-4362-9841-0c476e379889';
 select program_workflow_id into @LTFUStatus from program_workflow where uuid = '56b3e516-b57e-4ab2-bbc2-82a8b3242d67';
 select program_workflow_id into @ReactivationStatus from program_workflow where uuid = '038f8382-aeca-459a-a8b9-859043b64bf8';

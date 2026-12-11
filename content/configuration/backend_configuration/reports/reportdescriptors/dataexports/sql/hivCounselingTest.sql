@@ -85,8 +85,9 @@ FROM
 							   AND date(e.encounter_datetime) <= @endDate
                                AND e.encounter_type = @vctEnc -- 41
   -- Most recent ZL EMR ID
-  INNER JOIN (SELECT patient_id, identifier, location_id FROM patient_identifier WHERE identifier_type = @zlId -- 3
-            AND voided = 0 AND preferred = 1 ORDER BY date_created DESC) zl ON e.patient_id = zl.patient_id
+  INNER JOIN patient_identifier zl ON zl.patient_id = e.patient_id AND zl.patient_identifier_id =
+    (SELECT pi.patient_identifier_id FROM patient_identifier pi WHERE pi.patient_id = e.patient_id AND pi.identifier_type = @zlId AND pi.voided = 0 AND pi.preferred = 1
+     ORDER BY pi.date_created DESC, pi.patient_identifier_id DESC LIMIT 1)
   -- Name of Mother
   LEFT OUTER JOIN
   person_attribute pa ON pa.person_id = e.patient_id
@@ -100,7 +101,7 @@ FROM
   (SELECT
      person_id,
      encounter_id,
-     GROUP_CONCAT(name
+     GROUP_CONCAT(name ORDER BY o.obs_id
                   SEPARATOR ', ') AS result
    FROM
      concept_name cn
@@ -120,7 +121,7 @@ FROM
   (SELECT
      o.person_id,
      o.encounter_id,
-     GROUP_CONCAT(name
+     GROUP_CONCAT(name ORDER BY o.obs_id
                   SEPARATOR ', ') AS notes
    FROM
      concept_name cn
@@ -334,7 +335,7 @@ LEFT JOIN
   (SELECT
      person_id,
      encounter_id,
-     GROUP_CONCAT(name
+     GROUP_CONCAT(name ORDER BY otb.obs_id
                   SEPARATOR ', ') AS tb_result
    FROM
      concept_name cn
