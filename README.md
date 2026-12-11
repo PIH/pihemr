@@ -3,7 +3,7 @@
 # PIH EMR Configuration
 
 This repository provides standard configuration that is shared across all instances of the PIH-EMR. In addition to this, 
-each country-level distro has it's own configuration repository that can override and supplement the customization
+each country-level distro has its own configuration repository that can override and supplement the customization
 provided here.
 
 The configuration distro projects are as follows:
@@ -17,16 +17,108 @@ The configuration distro projects are as follows:
 |ZL|https://github.com/PIH/zl-emr|
 
 
-This repository provides the `content/` module, which contains a base set of configuration files that are shared across multiple PIHEMR-based distribution
+This repository provides the `content/` module, which contains a base set of configuration files that are shared across multiple PIHEMR-based distributions.
 It also provides the `distro/` module, which defines the base PIH EMR distribution. 
 Country-specific config repos provide their own `content` and `distro` modules that layer on top of these.
 
 The OpenMRS SDK's `build-distro` goal assembles the `content/`, `distro/`, and any country-specific modules into a runnable distribution. See [`content/README.md`](content/README.md) and [`distro/README.md`](distro/README.md) for details on how each module works.
 
-As part of our build, the latest configuration artifacts for each country are deployed to [sonatype](https://s01.oss.sonatype.org/#nexus-search;quick~org.pih.openmrs).
+As part of our build, the latest configuration artifacts for each country are deployed to the
+[OpenMRS JFrog repository](https://openmrs.jfrog.io/artifactory/public/org/pih/openmrs/).
 
-Release instructions can be found 
-[in Confluence](https://pihemr.atlassian.net/wiki/spaces/PIHEMR/pages/482705471/Release+instructions+for+PIH+EMR+Distro).
+## Releasing
+
+A release of a country distro (for example `zl-emr`) includes every package that distro depends on: the OpenMRS
+war, modules (including `pihcore`), OWAs, the frontend (`openmrs-frontend-pihemr`), and this repo's content and
+distro (`pihemr`). Some of these may be SNAPSHOT versions. The steps below cover the frontend, `pihemr` and the
+country repo, the three usually released together.
+
+Each of these three repos has a **Release new version** workflow (GitHub Actions, run manually) that calls a shared
+workflow in openmrs-contrib-distro-tools (see its
+[CI workflows](https://github.com/PIH/openmrs-contrib-distro-tools/blob/main/docs/ci-workflows.md#build-and-release)
+doc). It runs the Maven release (removes `-SNAPSHOT`, tags the version, moves master to the next snapshot), then
+deploys the next snapshot, so the next snapshot is available as soon as the run finishes.
+
+- `pihemr` and the country repos use `release-to-openmrs-jfrog.yml`: the release and the next snapshot go to the
+  OpenMRS JFrog repository, and Docker images for both are pushed (e.g. `partnersinhealth/pihemr`,
+  `partnersinhealth/zl-emr`).
+- The frontend uses `release-to-sonatype.yml`: the release goes to Maven Central and the next snapshot to
+  Sonatype's snapshot repository. The run finishes only once Central has published the release, so when it is
+  done the release can be downloaded. It pushes no Docker image.
+
+These are the steps used for ZL 1.84.0 (2026-12-04) and ZL 1.83.0 (2026-11-09); the examples are from 1.84.0. The
+other country repos have the same workflows and `distro/pom.xml` properties.
+
+**Before you start:**
+
+- Check that the Maven repository (jfrog) is operational on [status.openmrs.org](https://status.openmrs.org/).
+- In each repo to release, check that the latest **Build and deploy** run passed and no release run is in progress.
+- Check that the country distro's dependencies are on the versions intended for this release. Some may be
+  SNAPSHOTs; for example, `pihemr-distro`'s Maven parent, `pihcore`. `pihemr` can be released with a SNAPSHOT
+  parent because its release plugin sets `allowTimestampedSnapshots` and it deploys to OpenMRS JFrog; Maven
+  Central would not accept it.
+
+**Steps:**
+
+1. **Release the frontend and pihemr.** In
+   [openmrs-frontend-pihemr](https://github.com/PIH/openmrs-frontend-pihemr/actions) and in
+   [pihemr](https://github.com/PIH/pihemr/actions), run **Release new version** (the two can run at the same time).
+   For ZL 1.84.0 this released frontend `1.49.0` and pihemr `3.7.0`, and moved their masters to `1.50.0-SNAPSHOT`
+   and `3.8.0-SNAPSHOT`; note these for step 4. Wait for both runs to finish (pihemr takes about 5 minutes, the
+   frontend 15 to 20). A repo with no changes since its last release can be skipped; the country repo then uses
+   its latest existing release.
+2. **Point the country repo at the releases.** In the country repo's `distro/pom.xml`, set `frontendVersion`,
+   `parentVersion` and `parentContentVersion` to the releases (`1.49.0`, `3.7.0`, `3.7.0`), and commit to master,
+   directly or through a PR (e.g. [zl-emr#504](https://github.com/PIH/zl-emr/pull/504)). The release workflow
+   releases master, so this must be merged before step 3. Each country repo's hourly **Update Versions** workflow
+   (at :30) makes the same change once the releases are published, in every country repo, released or not; doing
+   it by hand saves waiting for it. If a push is rejected, the workflow may have committed first: fetch and check.
+3. **Release the country repo.** Run **Release new version** in the country repo (e.g.
+   [zl-emr](https://github.com/PIH/zl-emr/actions)). For ZL 1.84.0 this tagged `1.84.0`, pushed
+   `partnersinhealth/zl-emr:1.84.0` and `1.84.0-java8`, and moved zl-emr to `1.85.0-SNAPSHOT`.
+4. **Point every country repo back at snapshots.** In each country repo's `distro/pom.xml`, not only the one
+   released, set the three properties to the next snapshots (`1.50.0-SNAPSHOT`, `3.8.0-SNAPSHOT`,
+   `3.8.0-SNAPSHOT`) and commit to master (e.g. [zl-emr#505](https://github.com/PIH/zl-emr/pull/505)). **Update
+   Versions** will have pinned the others to the releases, and it never moves a repo back to a snapshot: after
+   ZL 1.84.0, ces-emr, lesotho-emr, pihliberia-emr and pihsl-emr stayed on the releases until 2026-12-08.
+5. **Update the CI and demo servers in Puppet.** In
+   [mirebalais-puppet](https://github.com/PIH/mirebalais-puppet), open a PR that moves the demo server to the
+   released image, moves servers on the old snapshot to the next one, and updates
+   `docs/docker-migration/server-inventory.md`. For 1.84.0
+   ([mirebalais-puppet#501](https://github.com/PIH/mirebalais-puppet/pull/501)): `zl-demo` to
+   `zl-emr:1.84.0-java8`, `ht-his-zl-ci` `package_version` to `1.85.0-SNAPSHOT`, and `hiv-ci` back to `latest`.
+
+   A CI server can be pinned to the release for release testing (1.83.0 pinned `hiv-ci` to `zl-emr:1.83.0`,
+   [mirebalais-puppet#472](https://github.com/PIH/mirebalais-puppet/pull/472)). It goes back to `latest` at the next
+   release: every master build pushes `latest` together with the snapshot tag, and unlike the snapshot tag,
+   `latest` keeps following master after the next release.
+
+   After merging, the country repo's next **Build and deploy** run applies Puppet to its CI instances (for zl-emr:
+   `ci` and `hiv-ci`). The demo server is not one of them and has to be updated by hand. For an `openmrs_docker`
+   instance on the app cluster such as `zl-demo`, on that host:
+
+   ```
+   cd /etc/puppet
+   sudo git pull
+   sudo ./puppet-apply.sh site --instance zl-demo --no-host
+   ```
+
+   `prod-deploy.sh` is not used here: it has no `--instance` option and applies every instance on the host.
+6. **Upgrade production in Puppet.** When the release is ready for production, open a PR that sets
+   `package_version` to the release in each production server's `hieradata/*.yaml` (and any `pih_config` changes
+   the release needs). Example: [mirebalais-puppet#502](https://github.com/PIH/mirebalais-puppet/pull/502). Deploy
+   with `prod-deploy.sh`, as described in mirebalais-puppet's
+   [`docs/deploy-scripts.md`](https://github.com/PIH/mirebalais-puppet/blob/master/docs/deploy-scripts.md).
+
+**If a release run fails**, check whether its tag or `prepare release` commit reached GitHub before running it
+again; if so, the release is partly done. `release-to-sonatype.yml` has a `publish_existing_tag` input that
+publishes a tag a failed run already pushed, but the frontend's **Release new version** workflow doesn't expose it
+yet; it would need adding as a `workflow_dispatch` input (see the CI workflows doc).
+
+The Confluence page
+[Releasing the PIH EMR](https://pihemr.atlassian.net/wiki/spaces/PIHEMR/pages/482705471/Releasing+the+PIH+EMR)
+describes the process before the move to the `content`/`distro` repos (the `openmrs-config-*` projects and the
+Debian package).
 
 ## Configurable elements
 
