@@ -392,7 +392,7 @@ from temp_mentalhealth_program t
 inner join encounter e on e.patient_id = t.patient_id and e.encounter_type = @encounter_type and e.voided = 0
 	and date(e.encounter_datetime) >= date(t.date_enrolled) and (date(e.encounter_datetime) <= date(t.date_completed) or t.date_completed is null)
 inner join obs o on o.encounter_id  = e.encounter_id and o.voided = 0 
-	and o.concept_id in (@mh_intervention, @other_noncoded)
+	and o.concept_id = @mh_intervention
 group by patient_program_id, encounter_id, encounter_datetime
 ;
 
