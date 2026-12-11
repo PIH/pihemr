@@ -52,7 +52,7 @@ BEGIN
 	  AND concept_id = _conceptID
 	order by if(_locale = locale, 0, 1), if(locale = 'en', 0, 1),
 	  locale_preferred desc, ISNULL(concept_name_type) asc, 
-	  field(concept_name_type,'FULLY_SPECIFIED','SHORT')
+	  field(concept_name_type,'FULLY_SPECIFIED','SHORT'), concept_name_id
 	limit 1;
 
     RETURN conceptName;
@@ -80,7 +80,7 @@ BEGIN
 	  AND concept_id = _conceptID
 	order by if(_locale = locale, 0, 1), if(locale = 'en', 0, 1),
 	  field(concept_name_type,'FULLY_SPECIFIED','SHORT') desc,
-	  locale_preferred desc, ISNULL(concept_name_type) asc
+	  locale_preferred desc, ISNULL(concept_name_type) asc, concept_name_id
 	limit 1;
 
     RETURN conceptName;
@@ -106,7 +106,7 @@ BEGIN
     from        person_name pn
     inner join users u on u.person_id  = pn.person_id and u.user_id = _user_id
     where       voided = 0
-    order by    pn.preferred desc, pn.date_created desc
+    order by    pn.preferred desc, pn.date_created desc, pn.person_name_id desc
     limit       1;
 
     RETURN personName;
@@ -181,7 +181,7 @@ BEGIN
     WHERE       (t.name = _name_or_uuid or t.uuid = _name_or_uuid)
     AND         i.voided = 0
     AND         i.patient_id = _patient_id
-    ORDER BY    preferred desc, i.date_created desc limit 1;
+    ORDER BY    preferred desc, i.date_created desc, i.patient_identifier_id desc limit 1;
 
     RETURN ret;
 END
@@ -368,7 +368,7 @@ where pid.patient_id = patient_id_in
 and pid.voided = 0
 and pid.identifier_type =
   (select patient_identifier_type_id from patient_identifier_type where uuid = 'e66645eb-03a8-4991-b4ce-e87318e37566')
-order by pid.preferred desc, pid.date_created asc limit 1
+order by pid.preferred desc, pid.date_created asc, pid.patient_identifier_id asc limit 1
 ;
 
 RETURN dosId_out;
@@ -419,7 +419,7 @@ BEGIN
     where       pat.name = _att_type_name
     and         a.voided = 0
     and         a.person_id = _patient_id
-    order by    a.date_created desc
+    order by    a.date_created desc, a.person_attribute_id desc
     limit       1;
 
     RETURN attVal;
@@ -465,7 +465,7 @@ BEGIN
     DECLARE patientAddress TEXT;
 
 	select concat(IFNULL(state_province,''), ',' ,IFNULL(city_village,''), ',', IFNULL(address3,''), ',', IFNULL(address1,''), ',',IFNULL(address2,'')) into patientAddress
-    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc limit 1;
+    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc, person_address_id desc limit 1;
 
     RETURN patientAddress;
 
@@ -490,7 +490,7 @@ BEGIN
     from        person_name
     where       voided = 0
     and         person_id = _person_id
-    order by    preferred desc, date_created desc
+    order by    preferred desc, date_created desc, person_name_id desc
     limit       1;
 
     RETURN personName;
@@ -537,7 +537,7 @@ BEGIN
     from        person_name
     where       voided = 0
     and         person_id = _person_id
-    order by    preferred desc, date_created desc
+    order by    preferred desc, date_created desc, person_name_id desc
     limit       1;
 
     RETURN personGivenName;
@@ -563,7 +563,7 @@ BEGIN
     from        person_name
     where       voided = 0
     and         person_id = _person_id
-    order by    preferred desc, date_created desc
+    order by    preferred desc, date_created desc, person_name_id desc
     limit       1;
 
     RETURN personFamilyName;
@@ -589,7 +589,7 @@ BEGIN
     from        person_name
     where       voided = 0
     and         person_id = _person_id
-    order by    preferred desc, date_created desc
+    order by    preferred desc, date_created desc, person_name_id desc
     limit       1;
 
     RETURN personMiddleName;
@@ -616,6 +616,7 @@ select location_name(location_id) into locRegistered from encounter
 where patient_id = _patient_id
 and encounter_type = (select encounter_type_id from encounter_type et where uuid = '873f968a-73a8-4f9c-ac78-9f4778b751b6')
 and voided = 0
+order by encounter_id
 limit 1
 ;
     RETURN locRegistered;
@@ -641,6 +642,7 @@ select encounter_datetime into return_date from encounter
 where patient_id = _patient_id
 and encounter_type = (select encounter_type_id from encounter_type et where uuid = '873f968a-73a8-4f9c-ac78-9f4778b751b6')
 and voided = 0
+order by encounter_id
 limit 1
 ;
     RETURN return_date;
@@ -666,6 +668,7 @@ select encounter_id into ret from encounter
 where patient_id = _patient_id
   and encounter_type = (select encounter_type_id from encounter_type et where uuid = '873f968a-73a8-4f9c-ac78-9f4778b751b6')
   and voided = 0
+    order by encounter_id
     limit 1
 ;
 RETURN ret;
@@ -689,6 +692,7 @@ BEGIN
 select CONCAT(given_name, ' ', family_name) into providerName
 from person_name pn join provider pv on pn.person_id = pv.person_id AND pn.voided = 0
 join encounter_provider ep on pv.provider_id = ep.provider_id and ep.voided = 0 and ep.encounter_id = _encounter_id
+order by ep.encounter_provider_id, pn.person_name_id
 limit 1;
 
     RETURN providerName;
@@ -714,7 +718,7 @@ select CONCAT(given_name, ' ', family_name) into providerName
 from person_name pn join provider pv on pn.person_id = pv.person_id AND pn.voided = 0
 inner join encounter_provider ep on pv.provider_id = ep.provider_id and ep.voided = 0 and ep.encounter_id = _encounter_id 
 	and ep.encounter_role_id = _provider_type 
-order by ep.date_created desc, ep.encounter_provider_id desc		
+order by ep.date_created desc, ep.encounter_provider_id desc, pn.person_name_id		
 limit 1 offset _offset_value;
 
     RETURN providerName;
@@ -742,12 +746,14 @@ BEGIN
         from provider_role pr
                  join provider pv on pr.provider_role_id = pv.provider_role_id
                  join encounter_provider ep on pv.provider_id = ep.provider_id and ep.voided = 0 and ep.encounter_id = _encounter_id
+        order by ep.encounter_provider_id
         limit 1;
     ELSE
         select pr.name into providerType
         from providermanagement_provider_role pr
                  join provider pv on pr.provider_role_id = pv.provider_role_id
                  join encounter_provider ep on pv.provider_id = ep.provider_id and ep.voided = 0 and ep.encounter_id = _encounter_id
+        order by ep.encounter_provider_id
         limit 1;
     END IF;
     RETURN providerType;
@@ -861,7 +867,7 @@ BEGIN
     from        provider p
     INNER JOIN person_name pn ON p.person_id =pn.person_id AND p.provider_id= _provider_id
     where       voided = 0
-    order by    pn.preferred desc, pn.date_created desc
+    order by    pn.preferred desc, pn.date_created desc, pn.person_name_id desc
     limit       1;
 
     RETURN personName;
@@ -1031,7 +1037,7 @@ BEGIN
     DECLARE patientAddressCountry TEXT;
 
 	select country into patientAddressCountry
-    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc limit 1;
+    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc, person_address_id desc limit 1;
 
     RETURN patientAddressCountry;
 
@@ -1054,7 +1060,7 @@ BEGIN
     DECLARE patientAddressStateProvince TEXT;
 
 	select state_province into patientAddressStateProvince
-    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc limit 1;
+    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc, person_address_id desc limit 1;
 
     RETURN patientAddressStateProvince;
 
@@ -1074,7 +1080,7 @@ BEGIN
     DECLARE patientAddressCityVillage TEXT;
 
 	select city_village into patientAddressCityVillage
-    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc limit 1;
+    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc, person_address_id desc limit 1;
 
     RETURN patientAddressCityVillage;
 
@@ -1094,7 +1100,7 @@ BEGIN
     DECLARE patientAddressThree TEXT;
 
 	select address3 into patientAddressThree
-    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc limit 1;
+    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc, person_address_id desc limit 1;
 
     RETURN patientAddressThree;
 
@@ -1114,7 +1120,7 @@ BEGIN
     DECLARE patientAddressOne TEXT;
 
 	select address1 into patientAddressOne
-    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc limit 1;
+    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc, person_address_id desc limit 1;
 
     RETURN patientAddressOne;
 
@@ -1134,7 +1140,7 @@ BEGIN
     DECLARE patientAddressTwo TEXT;
 
 	select address2 into patientAddressTwo
-    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc limit 1;
+    from person_address where voided = 0 and person_id = _patient_id order by preferred desc, date_created desc, person_address_id desc limit 1;
 
     RETURN patientAddressTwo;
 
@@ -1156,7 +1162,7 @@ BEGIN
     DECLARE personAddressCountyDistrict TEXT;
 
 	select county_district into personAddressCountyDistrict
-    from person_address where voided = 0 and person_id =  _patient_id order by preferred desc, date_created desc limit 1;
+    from person_address where voided = 0 and person_id =  _patient_id order by preferred desc, date_created desc, person_address_id desc limit 1;
 
     RETURN personAddressCountyDistrict;
 
@@ -1182,7 +1188,8 @@ LEFT OUTER JOIN address_hierarchy_entry ahe_dept on ahe_dept.level_id = ahe_coun
 LEFT OUTER JOIN address_hierarchy_entry ahe_commune on ahe_commune.level_id = ahe_dept.level_id + 1 and ahe_commune.parent_id = ahe_dept.address_hierarchy_entry_id and ahe_commune.name = pa.city_village
 LEFT OUTER JOIN address_hierarchy_entry ahe_section on ahe_section.level_id = ahe_commune.level_id + 1 and ahe_section.parent_id = ahe_commune.address_hierarchy_entry_id and ahe_section.name = pa.address3
 where pa.person_id = _patient_id
-order by pa.preferred desc limit 1
+and pa.voided = 0
+order by pa.preferred desc, pa.date_created desc, pa.person_address_id desc limit 1
 ;
     RETURN cdc_id;
 
@@ -1211,7 +1218,7 @@ BEGIN
       and o.person_id = patient_id_in
       and o.concept_id = concept_id_in
       and (beginDate is null or o.obs_datetime >= beginDate)
-    order by o.obs_datetime desc
+    order by o.obs_datetime desc, o.obs_id desc
     limit 1;
 
     RETURN obs_id_out;
@@ -1240,7 +1247,7 @@ BEGIN
     and         enc.patient_id = _patientId
     and         find_in_set(et.name, _encounterTypes)
     and         (_beginDate is null or enc.encounter_datetime >= _beginDate)
-    order by    enc.encounter_datetime desc
+    order by    enc.encounter_datetime desc, enc.encounter_id desc
     limit       1;
 
     RETURN enc_id_out;
@@ -1270,7 +1277,7 @@ BEGIN
       and       find_in_set(et.name, _encounterTypes)
       and       (_beginDate is null or enc.encounter_datetime >= _beginDate)
       and       (_endDate is null or enc.encounter_datetime <= _endDate)
-    order by    enc.encounter_datetime desc
+    order by    enc.encounter_datetime desc, enc.encounter_id desc
     limit       1;
 
     RETURN enc_id_out;
@@ -1295,7 +1302,7 @@ BEGIN
     where       enc.patient_id = _patientId
     and         enc.encounter_type = _encounterTypeId
     and         (_beginDate is null or enc.encounter_datetime >= _beginDate)
-    order by    enc.encounter_datetime desc
+    order by    enc.encounter_datetime desc, enc.encounter_id desc
     limit       1;
 
     RETURN enc_id_out;
@@ -1352,7 +1359,7 @@ BEGIN
       and       enc.patient_id = _patientId
       and       find_in_set(et.name, _encounterTypes)
       and       (_beginDate is null or enc.encounter_datetime >= _beginDate)
-    order by    enc.encounter_datetime asc
+    order by    enc.encounter_datetime asc, enc.encounter_id asc
     limit       1;
 
     RETURN enc_id_out;
@@ -1402,7 +1409,7 @@ BEGIN
 
     DECLARE ret text;
 
-    select      group_concat(distinct concept_name(o.value_coded, _locale) separator ' | ') into ret
+    select      group_concat(distinct concept_name(o.value_coded, _locale) order by concept_name(o.value_coded, _locale) separator ' | ') into ret
     from        obs o
     where       o.voided = 0
       and       o.encounter_id = _encounterId
@@ -1453,7 +1460,7 @@ BEGIN
 
     DECLARE ret text;
 
-    select      group_concat(distinct concept_name(o.value_coded, _locale) separator ' | ') into ret
+    select      group_concat(distinct concept_name(o.value_coded, _locale) order by concept_name(o.value_coded, _locale) separator ' | ') into ret
     from        obs o
     inner join encounter e on o.encounter_id = e.encounter_id and e.voided = 0
     where       o.voided = 0
@@ -1481,7 +1488,7 @@ BEGIN
 
     DECLARE ret text;
 
-    select      group_concat(distinct concept_name(o.value_coded, _locale) separator ' | ') into ret
+    select      group_concat(distinct concept_name(o.value_coded, _locale) order by concept_name(o.value_coded, _locale) separator ' | ') into ret
     from        obs o
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
@@ -1591,7 +1598,7 @@ BEGIN
     where       o.voided = 0
 		and o.person_id = _patient_id    		
       	and       o.concept_id = concept_from_mapping(_source, _term)
-    order by obs_datetime desc limit 1 ;
+    order by obs_datetime desc, obs_id desc limit 1 ;
 
     RETURN ret;
     
@@ -2028,7 +2035,7 @@ BEGIN
       and       find_in_set(et.name, _encounterTypes)
       and       (enc.visit_id = _visit_id or _visit_id is null)
       and       o.concept_id = concept_from_mapping(_source, _term)
-    order by    enc.encounter_datetime desc
+    order by    enc.encounter_datetime desc, enc.encounter_id desc
     limit       1;
 
     RETURN enc_id_out;
@@ -2103,7 +2110,7 @@ BEGIN
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
       and       o.concept_id = concept_from_mapping(_source, _term)
-      order by obs_datetime desc limit 1;
+      order by obs_datetime desc, obs_id desc limit 1;
 
     RETURN ret;
 
@@ -2128,7 +2135,7 @@ BEGIN
     where       o.voided = 0
       and       o.encounter_id = _encounter_id
       and       o.value_drug = _drug_id
-      order by obs_datetime desc limit 1;
+      order by obs_datetime desc, obs_id desc limit 1;
 
     RETURN ret_obs_id;
 
@@ -2152,7 +2159,7 @@ BEGIN
     where       o.voided = 0
       and       o.encounter_id = _encounter_id
       and       o.value_drug = _drug_id
-      order by obs_datetime desc limit 1;
+      order by obs_datetime desc, obs_id desc limit 1;
 
     RETURN ret_obs_group_id;
 
@@ -2199,7 +2206,7 @@ BEGIN
     where       o.voided = 0
       and       e.visit_id = _visitId
       and       o.concept_id = concept_from_mapping(_source, _term)
-      order by o.obs_datetime
+      order by o.obs_datetime, o.obs_id
       limit 1
       offset _offset_value;
 
@@ -2222,7 +2229,7 @@ BEGIN
     DECLARE mapping varchar(255);
 
 
-    select  group_concat(distinct crt.code separator ' | ')into mapping
+    select  group_concat(distinct crt.code order by crt.code separator ' | ')into mapping
     from concept_reference_term crt
     inner join concept_reference_map crm on crm.concept_reference_term_id = crt.concept_reference_term_id
     inner join concept_reference_source crs on crt.concept_source_id = crs.concept_source_id and crs.retired = 0
@@ -2259,7 +2266,7 @@ BEGIN
    where  crt.retired = 0
     and crs.name = 'ICD-10-WHO'
     and crm.concept_id = _concept_id
-    order by if(cmt.uuid = '35543629-7d8c-11e1-909d-c80aa9edcf4e',0,1) asc  -- always sort "SAME AS" mappings first
+    order by if(cmt.uuid = '35543629-7d8c-11e1-909d-c80aa9edcf4e',0,1) asc, crt.code  -- always sort "SAME AS" mappings first
     limit 1;
 
     RETURN mapping;
@@ -2351,7 +2358,7 @@ BEGIN
 
     DECLARE ret text;
 
-    select      group_concat(distinct drugName(o.value_drug) separator ' | ') into ret
+    select      group_concat(distinct drugName(o.value_drug) order by drugName(o.value_drug) separator ' | ') into ret
     from        obs o
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
@@ -2379,7 +2386,7 @@ BEGIN
     where o.voided = 0
     and o.encounter_id = _encounterId
     and o.value_coded = concept_from_mapping(_source, _term)
- order by o.obs_datetime desc
+ order by o.obs_datetime desc, o.obs_id desc
     limit 1;
 
     RETURN obs_group_id_out;
@@ -2558,7 +2565,7 @@ BEGIN
     and         enc.form_id = _formId or _formId is null
     and         find_in_set(et.name, _encounterTypes)
     and         (_beginDate is null or enc.encounter_datetime >= _beginDate)
-    order by    enc.encounter_datetime desc
+    order by    enc.encounter_datetime desc, enc.encounter_id desc
     limit       1;
 
     RETURN enc_id_out;
@@ -2585,7 +2592,7 @@ BEGIN
         (select person_attribute_type_id from person_attribute_type where uuid = '14d4f066-15f5-102d-96e4-000c29c2a5d7')
     and         a.voided = 0
     and         a.person_id = _patient_id
-    order by    a.date_created desc
+    order by    a.date_created desc, a.person_attribute_id desc
     limit       1;
 
     RETURN attVal;
@@ -2613,7 +2620,7 @@ inner join patient_program pp on pp.voided =0 and pp.patient_program_id = ps.pat
 where ps.patient_program_id = _patient_program_id
 and (ps.end_date is null or ps.end_date = pp.date_completed )
 and ps.voided = 0
-order by ps.start_date desc limit 1; 
+order by ps.start_date desc, ps.patient_state_id desc limit 1; 
 
     RETURN state_name_out;
 
@@ -2665,7 +2672,7 @@ BEGIN
     WHERE patient_id = _patient_id
     AND program_id = _program_id
     AND voided = 0
-    ORDER BY date_enrolled ASC, IFNULL(date_completed,'9999-12-31') ASC LIMIT 1;
+    ORDER BY date_enrolled ASC, IFNULL(date_completed,'9999-12-31') ASC, patient_program_id asc LIMIT 1;
 
     RETURN enrollmentDate;
 
@@ -2946,7 +2953,7 @@ select pp.patient_program_id into ret from patient_program pp
 	and pp.program_id = _program_id
 	and (pp.date_enrolled <= _program_date and (_program_date <= pp.date_completed or pp.date_completed is null))
 	and pp.voided = 0
-order by pp.date_enrolled desc, pp.date_created desc limit 1;
+order by pp.date_enrolled desc, pp.date_created desc, pp.patient_program_id desc limit 1;
 
   RETURN ret;
 
@@ -2989,7 +2996,7 @@ select patient_state_id into ret from patient_state ps
 	where ps.patient_program_id = _patient_program_id
 	and ps.state =  _state
 	and ps.voided = 0
-	order by ps.start_date desc limit 1;
+	order by ps.start_date desc, ps.patient_state_id desc limit 1;
 
   RETURN ret;
 
@@ -3012,7 +3019,7 @@ select patient_program_id into ret from patient_program pp
 	where pp.patient_id = _patient_id
 	and pp.program_id = _program_id
 	and pp.voided = 0
-	order by pp.date_enrolled desc limit 1;
+	order by pp.date_enrolled desc, pp.patient_program_id desc limit 1;
 
   RETURN ret;
 
@@ -3184,7 +3191,7 @@ BEGIN
 
   DECLARE ret text;    
 
-select group_concat(concept_name(concept_id ,_locale )) into ret
+select group_concat(concept_name(concept_id ,_locale ) order by o.order_id) into ret
 from orders o
 where o.patient_id = _patient_id 
 and o.order_reason = concept_from_mapping(_source,_term)
@@ -3251,7 +3258,7 @@ BEGIN
     WHERE patient_id = _patient_id
     AND program_id = _program_id
     AND voided = 0
-    ORDER BY date_enrolled ASC, IFNULL(date_completed,'9999-12-31') ASC LIMIT 1;
+    ORDER BY date_enrolled ASC, IFNULL(date_completed,'9999-12-31') ASC, patient_program_id asc LIMIT 1;
 
     RETURN initialProgramLocationName;
 
@@ -3274,7 +3281,7 @@ BEGIN
     WHERE patient_id = _patient_id
     AND program_id = _program_id
     AND voided = 0
-    ORDER BY date_enrolled DESC, IFNULL(date_completed,'9999-12-31') DESC LIMIT 1;
+    ORDER BY date_enrolled DESC, IFNULL(date_completed,'9999-12-31') DESC, patient_program_id desc LIMIT 1;
 
     RETURN currentProgramLocationName;
 
@@ -3317,7 +3324,7 @@ BEGIN
     where       o.voided = 0
 		and o.person_id = _patient_id    		
       	and       o.concept_id = concept_from_mapping(_source, _term)
-    order by obs_datetime desc limit 1 ;
+    order by obs_datetime desc, o.obs_id desc limit 1 ;
 
     RETURN ret;
     
@@ -3345,7 +3352,7 @@ BEGIN
       	and o.concept_id = concept_from_mapping(_source, _term)
       	and o.obs_datetime >= _startDatetime
       	and o.obs_datetime <= _endDatetime
-    order by obs_datetime desc limit 1 ;
+    order by obs_datetime desc, o.obs_id desc limit 1 ;
 
     RETURN ret;
     
@@ -3472,7 +3479,7 @@ BEGIN
 
     DECLARE ret text;
 
-    select      group_concat(distinct concept_name(o.value_coded, _locale) separator ' | ') into ret
+    select      group_concat(distinct concept_name(o.value_coded, _locale) order by concept_name(o.value_coded, _locale) separator ' | ') into ret
     from        temp_obs o
     where       o.voided = 0
       and       o.encounter_id = _encounterId
@@ -3624,7 +3631,7 @@ BEGIN
 
     DECLARE ret text;
 
-    select      group_concat(distinct concept_name(o.value_coded, _locale) separator ' | ') into ret
+    select      group_concat(distinct concept_name(o.value_coded, _locale) order by concept_name(o.value_coded, _locale) separator ' | ') into ret
     from        temp_obs o
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
@@ -3798,7 +3805,7 @@ BEGIN
     where       o.voided = 0
 		and o.person_id = _patient_id    		
       	and       o.concept_id = _concept_id
-    order by obs_datetime desc limit 1 ;
+    order by obs_datetime desc, o.obs_id desc limit 1 ;
 
     RETURN ret;
     
@@ -3882,6 +3889,7 @@ BEGIN
              inner join concept_map_type cmt on cmt.concept_map_type_id = drm.concept_map_type and cmt.name = 'SAME-AS'
     where  crt.retired = 0
       and  drm.drug_id = _drug_id
+    order by drm.drug_reference_map_id
     limit 1;
 
     RETURN mapping;
@@ -3972,7 +3980,7 @@ BEGIN
     where       o.voided = 0
 		and o.person_id = _patient_id    		
       	and       o.concept_id = concept_from_mapping(_source, _term)
-    order by obs_datetime asc limit 1 ;
+    order by obs_datetime asc, o.obs_id asc limit 1 ;
 
     RETURN ret;
     
@@ -3996,7 +4004,7 @@ BEGIN
     where       o.voided = 0
 		and o.person_id = _patient_id    		
       	and       o.concept_id = concept_from_mapping(_source, _term)
-    order by obs_datetime desc limit 1 ;
+    order by obs_datetime desc, o.obs_id desc limit 1 ;
 
     RETURN ret;
     
@@ -4020,7 +4028,7 @@ BEGIN
     where       o.voided = 0
 		and o.person_id = _patient_id    		
       	and       o.concept_id = concept_from_mapping(_source, _term)
-    order by obs_datetime asc limit 1 ;
+    order by obs_datetime asc, o.obs_id asc limit 1 ;
 
     RETURN ret;
     
@@ -4044,7 +4052,7 @@ BEGIN
     where       o.voided = 0
 		and o.person_id = _patient_id    		
       	and       o.concept_id = concept_from_mapping(_source, _term)
-    order by obs_datetime desc limit 1 ;
+    order by obs_datetime desc, o.obs_id desc limit 1 ;
 
     RETURN ret;
     
@@ -4068,7 +4076,7 @@ BEGIN
     where       o.voided = 0
 		and o.person_id = _patient_id    		
       	and       o.concept_id = _concept_id
-    order by obs_datetime desc limit 1 ;
+    order by obs_datetime desc, o.obs_id desc limit 1 ;
 
     RETURN ret;
     
@@ -4196,7 +4204,7 @@ BEGIN
 
     DECLARE ret text;
 
-    select group_concat(distinct concept_name(o.value_coded, 'en') separator ' | ') into ret
+    select group_concat(distinct concept_name(o.value_coded, 'en') order by concept_name(o.value_coded, 'en') separator ' | ') into ret
     from obs o
     where o.voided = 0
     and o.concept_id = concept_from_mapping(_source, _term)
@@ -4206,7 +4214,7 @@ BEGIN
 		 where o.voided = 0
  		and o.person_id =  _patient_id 
  		and o.concept_id = concept_from_mapping(_source, _term)
- 		order by obs_datetime desc limit 1);
+ 		order by obs_datetime desc, encounter_id desc limit 1);
 
     RETURN ret;
  END
@@ -4228,7 +4236,7 @@ BEGIN
     where       o.voided = 0
 	and         o.person_id = _patient_id    		
     and         o.concept_id = concept_from_mapping(_source, _term)
-    order by obs_datetime desc limit 1 ;
+    order by obs_datetime desc, o.obs_id desc limit 1 ;
 
     RETURN ret;
     
@@ -4253,7 +4261,7 @@ BEGIN
     where       o.voided = 0
 	and         o.person_id = _patient_id    		
     and         o.concept_id = concept_from_mapping(_source, _term)
-    order by obs_datetime desc limit 1 ;
+    order by obs_datetime desc, o.obs_id desc limit 1 ;
 
     RETURN ret;
     
@@ -4348,7 +4356,7 @@ BEGIN
     and pp.program_id = _program_id 
     and date(pp.date_enrolled) <= date(e.encounter_datetime)
     and (date(pp.date_completed) >= date(e.encounter_datetime) or pp.date_completed is null)
-    order by pp.date_enrolled desc limit 1;
+    order by pp.date_enrolled desc, pp.patient_program_id desc limit 1;
     
     RETURN returningProgramId;
 
@@ -4408,7 +4416,7 @@ BEGIN
 
     DECLARE ret text;
 
-    select      group_concat(distinct concept_name(o.value_coded, _locale) separator ' | ') into ret
+    select      group_concat(distinct concept_name(o.value_coded, _locale) order by concept_name(o.value_coded, _locale) separator ' | ') into ret
     from        temp_obs o
     where       o.voided = 0
       and       o.encounter_id = _encounterId
@@ -4515,7 +4523,7 @@ BEGIN
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
       and       o.concept_id = _concept_id
-      order by obs_datetime desc limit 1;
+      order by obs_datetime desc, obs_id desc limit 1;
 
     RETURN ret;
 
@@ -4534,7 +4542,7 @@ BEGIN
 
     DECLARE ret text;
 
-    select      group_concat(distinct concept_name(o.value_coded, _locale) separator ' | ') into ret
+    select      group_concat(distinct concept_name(o.value_coded, _locale) order by concept_name(o.value_coded, _locale) separator ' | ') into ret
     from        obs o
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
@@ -4721,7 +4729,7 @@ BEGIN
     inner join visit v on v.visit_id = e.visit_id and v.visit_id = _visit_id_in
     where o.voided = 0
       and o.concept_id = _concept_id_in
-     order by o.obs_datetime desc
+     order by o.obs_datetime desc, o.obs_id desc
     limit 1;
 
     RETURN obs_id_out;

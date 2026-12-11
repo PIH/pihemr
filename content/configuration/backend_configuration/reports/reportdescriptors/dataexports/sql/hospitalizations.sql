@@ -35,8 +35,10 @@ ahe_section.user_generated_id as section_communale_CDC_ID
 
 FROM patient p
 
---Most recent ZL EMR ID
-INNER JOIN (SELECT patient_id, identifier, location_id FROM patient_identifier WHERE identifier_type = @zlId AND voided = 0 AND preferred = 1 ORDER BY date_created DESC) zl ON p.patient_id = zl.patient_id
+-- Most recent ZL EMR ID
+INNER JOIN patient_identifier zl ON zl.patient_id = p.patient_id AND zl.patient_identifier_id =
+    (SELECT pi.patient_identifier_id FROM patient_identifier pi WHERE pi.patient_id = p.patient_id AND pi.identifier_type = @zlId AND pi.voided = 0 AND pi.preferred = 1
+     ORDER BY pi.date_created DESC, pi.patient_identifier_id DESC LIMIT 1)
 
 -- ZL EMR ID location
 INNER JOIN location zl_loc ON zl.location_id = zl_loc.location_id
@@ -48,7 +50,9 @@ LEFT OUTER JOIN person_attribute un ON p.patient_id = un.person_id AND un.person
 INNER JOIN person pr ON p.patient_id = pr.person_id AND pr.voided = 0
 
 -- Most recent address
-LEFT OUTER JOIN (SELECT * FROM person_address WHERE voided = 0 ORDER BY date_created DESC) pa ON p.patient_id = pa.person_id
+LEFT OUTER JOIN person_address pa ON pa.person_id = p.patient_id AND pa.person_address_id =
+    (SELECT pa2.person_address_id FROM person_address pa2 WHERE pa2.person_id = p.patient_id AND pa2.voided = 0
+     ORDER BY pa2.date_created DESC, pa2.person_address_id DESC LIMIT 1)
 
 -- CDC ID of address
 LEFT OUTER JOIN address_hierarchy_entry ahe_country on ahe_country.level_id = 1 and ahe_country.name = pa.country
@@ -57,7 +61,9 @@ LEFT OUTER JOIN address_hierarchy_entry ahe_commune on ahe_commune.level_id = 3 
 LEFT OUTER JOIN address_hierarchy_entry ahe_section on ahe_section.level_id = 4 and ahe_section.parent_id = ahe_commune.address_hierarchy_entry_id and ahe_section.name = pa.address3
 
 -- Most recent name
-INNER JOIN (SELECT person_id, given_name, family_name FROM person_name WHERE voided = 0 ORDER BY date_created desc) n ON p.patient_id = n.person_id
+INNER JOIN person_name n ON n.person_id = p.patient_id AND n.person_name_id =
+    (SELECT n2.person_name_id FROM person_name n2 WHERE n2.person_id = p.patient_id AND n2.voided = 0
+     ORDER BY n2.date_created DESC, n2.person_name_id DESC LIMIT 1)
 
 -- The visit (may start/end outside of this period
 INNER JOIN visit v ON p.patient_id = v.patient_id AND v.voided = 0
@@ -77,15 +83,24 @@ INNER JOIN person_name pn ON epp.person_id = pn.person_id AND pn.voided = 0
 -- Location patient was admitted to
 INNER JOIN location adm_l ON adm.location_id = adm_l.location_id
 
+-- Find discharge encounter
+LEFT OUTER JOIN encounter dis ON v.visit_id = dis.visit_id AND dis.voided = 0 AND dis.encounter_type = @exitEnc
+LEFT OUTER JOIN location dis_l ON dis.location_id = dis_l.location_id
+LEFT OUTER JOIN users dis_u ON dis.creator = dis_u.user_id
+
 -- Find next internal transfer encounter (1)
-LEFT OUTER JOIN (SELECT * from encounter WHERE voided = 0 AND encounter_type = @transferEnc ORDER BY encounter_datetime ASC) transf_1 ON v.visit_id = transf_1.visit_id AND transf_1.encounter_datetime > adm.encounter_datetime
+LEFT OUTER JOIN encounter transf_1 ON transf_1.visit_id = v.visit_id AND transf_1.encounter_id =
+    (SELECT t.encounter_id FROM encounter t WHERE t.visit_id = v.visit_id AND t.voided = 0 AND t.encounter_type = @transferEnc
+     AND t.encounter_datetime > adm.encounter_datetime ORDER BY t.encounter_datetime, t.encounter_id LIMIT 1)
 LEFT OUTER JOIN location transf_1_l ON transf_1.location_id = transf_1_l.location_id
 LEFT OUTER JOIN encounter_provider transf_1_ep ON transf_1.encounter_id = transf_1_ep.encounter_id AND transf_1_ep.voided = 0 AND transf_1_ep.encounter_role_id = @consultingClinician
 LEFT OUTER JOIN provider transf_1_epp ON transf_1_ep.provider_id = transf_1_epp.provider_id
 LEFT OUTER JOIN person_name transf_1_pn ON transf_1_epp.person_id = transf_1_pn.person_id AND transf_1_pn.voided = 0
 
 -- Find next internal transfer encounter (2)
-LEFT OUTER JOIN (SELECT * from encounter WHERE voided = 0 AND encounter_type = @transferEnc ORDER BY encounter_datetime ASC) transf_2 ON v.visit_id = transf_2.visit_id AND transf_2.encounter_datetime > transf_1.encounter_datetime
+LEFT OUTER JOIN encounter transf_2 ON transf_2.visit_id = v.visit_id AND transf_2.encounter_id =
+    (SELECT t.encounter_id FROM encounter t WHERE t.visit_id = v.visit_id AND t.voided = 0 AND t.encounter_type = @transferEnc
+     AND t.encounter_datetime > transf_1.encounter_datetime ORDER BY t.encounter_datetime, t.encounter_id LIMIT 1)
 LEFT OUTER JOIN location transf_2_l ON transf_2.location_id = transf_2_l.location_id
 LEFT OUTER JOIN encounter_provider transf_2_ep ON transf_2.encounter_id = transf_2_ep.encounter_id AND transf_2_ep.voided = 0 AND transf_2_ep.encounter_role_id = @consultingClinician
 LEFT OUTER JOIN provider transf_2_epp ON transf_2_ep.provider_id = transf_2_epp.provider_id
@@ -103,11 +118,6 @@ LEFT OUTER JOIN person_name transf_2_pn ON transf_2_epp.person_id = transf_2_pn.
 -- LEFT OUTER JOIN location transf_4_l ON transf_4.location_id = transf_4_l.location_id
 -- LEFT OUTER JOIN users transf_4_u ON transf_4.creator = transf_4_u.user_id
 -- LEFT OUTER JOIN person_name transf_4_pn ON transf_4_u.person_id = transf_4_pn.person_id AND transf_4_pn.voided = 0
-
--- Find discharge encounter
-LEFT OUTER JOIN encounter dis ON v.visit_id = dis.visit_id AND dis.voided = 0 AND dis.encounter_type = @exitEnc
-LEFT OUTER JOIN location dis_l ON dis.location_id = dis_l.location_id
-LEFT OUTER JOIN users dis_u ON dis.creator = dis_u.user_id
 
 -- Find associated discharge disposition encounter
 LEFT OUTER JOIN (

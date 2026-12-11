@@ -2,6 +2,8 @@
 -- set @endDate = '2021-01-31';
 
 SET @locale =   if(@startDate is null, 'en', GLOBAL_PROPERTY_VALUE('default_locale', 'en'));
+SET @codedDx = concept_from_mapping('PIH','3064');
+SET @nonCodedDx = concept_from_mapping('PIH','Diagnosis or problem, non-coded');
 
 DROP TEMPORARY TABLE IF EXISTS temp_diagnoses;
 CREATE TEMPORARY TABLE temp_diagnoses
@@ -76,10 +78,10 @@ o.value_coded,
 from obs o
 inner join encounter e on e.encounter_id = o.encounter_id and e.voided = 0
 inner join visit v on e.visit_id = v.visit_id and v.voided = 0
-where concept_id = concept_from_mapping('PIH','3064')
+where o.concept_id = @codedDx
 AND o.voided = 0
-AND ((date(o.obs_datetime) >=@startDate) or @startDate is null)
-AND ((date(o.obs_datetime) <=@endDate)  or @endDate is null)
+AND (o.obs_datetime >= date(@startDate) or @startDate is null)
+AND (o.obs_datetime < date_add(date(@endDate), interval 1 day) or @endDate is null)
 AND v.location_id = @location
 ;
 create index temp_diagnoses_e on temp_diagnoses(encounter_id);
@@ -191,10 +193,10 @@ o.value_text,
 from obs o
 inner join encounter e on e.encounter_id = o.encounter_id and e.voided = 0
 inner join visit v on e.visit_id = v.visit_id and v.voided = 0
-where concept_id = concept_from_mapping('PIH','Diagnosis or problem, non-coded')
+where o.concept_id = @nonCodedDx
 AND o.voided = 0
-AND ((date(o.obs_datetime) >=@startDate) or @startDate is null)
-AND ((date(o.obs_datetime) <=@endDate)  or @endDate is null)
+AND (o.obs_datetime >= date(@startDate) or @startDate is null)
+AND (o.obs_datetime < date_add(date(@endDate), interval 1 day) or @endDate is null)
 AND v.location_id = @location
 ;
 
@@ -232,13 +234,14 @@ update temp_dx_patient set gender = gender(patient_id);
 update temp_dx_patient t
 inner join person p on p.person_id  = t.patient_id
 set t.birthdate = p.birthdate,
-	t.birthdate_estimated = t.birthdate_estimated;
+	t.birthdate_estimated = p.birthdate_estimated;
 
 update temp_dx_patient t
 inner join person_address a on a.person_address_id =
 	(select a2.person_address_id from person_address a2
 	where a2.person_id = t.patient_id
-	order by preferred desc, date_created desc limit 1)
+	and a2.voided = 0
+	order by preferred desc, date_created desc, person_address_id desc limit 1)
 set 	t.department = a.state_province,
 	t.commune = a.city_village,
 	t.section = a.address3,
