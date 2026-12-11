@@ -23,21 +23,21 @@ ahe_section.user_generated_id as section_communale_CDC_ID
 
 FROM patient p
 
---Most recent ZL EMR ID
+-- Most recent ZL EMR ID
 INNER JOIN patient_identifier zl ON zl.patient_id = p.patient_id AND zl.patient_identifier_id =
     (SELECT pi.patient_identifier_id FROM patient_identifier pi WHERE pi.patient_id = p.patient_id AND pi.identifier_type = @zlId AND pi.voided = 0 AND pi.preferred = 1
      ORDER BY pi.date_created DESC, pi.patient_identifier_id DESC LIMIT 1)
 
---ZL EMR ID location
+-- ZL EMR ID location
 INNER JOIN location zl_loc ON zl.location_id = zl_loc.location_id
 
---Unknown patient
+-- Unknown patient
 LEFT OUTER JOIN person_attribute un ON p.patient_id = un.person_id AND un.person_attribute_type_id = @unknownPt AND un.voided = 0
 
---Person record
+-- Person record
 INNER JOIN person pr ON p.patient_id = pr.person_id AND pr.voided = 0
 
---Most recent address
+-- Most recent address
 LEFT OUTER JOIN person_address pa ON pa.person_id = p.patient_id AND pa.person_address_id =
     (SELECT pa2.person_address_id FROM person_address pa2 WHERE pa2.person_id = p.patient_id AND pa2.voided = 0
      ORDER BY pa2.date_created DESC, pa2.person_address_id DESC LIMIT 1)
@@ -48,41 +48,41 @@ LEFT OUTER JOIN address_hierarchy_entry ahe_dept on ahe_dept.level_id = 2 and ah
 LEFT OUTER JOIN address_hierarchy_entry ahe_commune on ahe_commune.level_id = 3 and ahe_commune.parent_id = ahe_dept.address_hierarchy_entry_id and ahe_commune.name = pa.city_village
 LEFT OUTER JOIN address_hierarchy_entry ahe_section on ahe_section.level_id = 4 and ahe_section.parent_id = ahe_commune.address_hierarchy_entry_id and ahe_section.name = pa.address3
 
---Most recent name
+-- Most recent name
 INNER JOIN person_name n ON n.person_id = p.patient_id AND n.person_name_id =
     (SELECT n2.person_name_id FROM person_name n2 WHERE n2.person_id = p.patient_id AND n2.voided = 0
      ORDER BY n2.date_created DESC, n2.person_name_id DESC LIMIT 1)
 
---Associated radiology order encounter
+-- Associated radiology order encounter
 INNER JOIN encounter e ON p.patient_id = e.patient_id and e.voided = 0 AND e.encounter_type = @radEnc
 
---User who created the encounter
+-- User who created the encounter
 INNER JOIN users u ON e.creator = u.user_id
 INNER JOIN person_name pn ON u.person_id = pn.person_id AND pn.voided = 0
 
---Provider with Ordering Provider encounter role on associated radiology order encounter
+-- Provider with Ordering Provider encounter role on associated radiology order encounter
   INNER JOIN encounter_provider ep ON e.encounter_id = ep.encounter_id AND ep.voided = 0 AND ep.encounter_role_id = @orderingProvider
 INNER JOIN provider epp ON ep.provider_id = epp.provider_id
 INNER JOIN person_name provn ON epp.person_id = provn.person_id AND provn.voided = 0
 
---Location of encounter
+-- Location of encounter
 INNER JOIN location el ON e.location_id = el.location_id
 
---Visit
+-- Visit
 INNER JOIN visit v ON e.visit_id = v.visit_id AND v.voided = 0
 
---Order
+-- Order
 INNER JOIN orders o ON e.encounter_id = o.encounter_id AND o.voided = 0
 
---English order name
+-- English order name
 INNER JOIN concept_name ocn_en ON o.concept_id = ocn_en.concept_id AND ocn_en.voided = 0 AND ocn_en.locale = 'en'
 
---French order name
+-- French order name
 LEFT OUTER JOIN concept_name ocn_fr ON o.concept_id = ocn_fr.concept_id AND ocn_fr.voided = 0 AND ocn_fr.locale = 'fr'
 
 WHERE p.voided = 0
 
---Exclude test patients
+-- Exclude test patients
 AND p.patient_id NOT IN (SELECT person_id FROM person_attribute WHERE value = 'true' AND person_attribute_type_id = @testPt AND voided = 0)
 
 AND e.encounter_datetime >= @startDate AND e.encounter_datetime < ADDDATE(@endDate, INTERVAL 1 DAY)

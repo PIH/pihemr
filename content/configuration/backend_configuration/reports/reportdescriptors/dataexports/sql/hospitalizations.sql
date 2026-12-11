@@ -35,7 +35,7 @@ ahe_section.user_generated_id as section_communale_CDC_ID
 
 FROM patient p
 
---Most recent ZL EMR ID
+-- Most recent ZL EMR ID
 INNER JOIN patient_identifier zl ON zl.patient_id = p.patient_id AND zl.patient_identifier_id =
     (SELECT pi.patient_identifier_id FROM patient_identifier pi WHERE pi.patient_id = p.patient_id AND pi.identifier_type = @zlId AND pi.voided = 0 AND pi.preferred = 1
      ORDER BY pi.date_created DESC, pi.patient_identifier_id DESC LIMIT 1)
