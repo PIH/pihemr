@@ -16,7 +16,9 @@ SELECT
                                    person_attribute_type
                                  WHERE
                                    name = 'Telephone Number')
-     AND pa.person_id = e.patient_id)  AS 'Adresse/Tél',
+     AND pa.person_id = e.patient_id
+     AND pa.voided = 0
+   ORDER BY pa.person_attribute_id DESC LIMIT 1)  AS 'Adresse/Tél',
   birthdate                               'DATE DE NAISSANCE',
   gender                               AS 'SEXE',
   CAST(CONCAT(TIMESTAMPDIFF(YEAR, birthdate, NOW()),
@@ -96,6 +98,7 @@ FROM
                                                               person_attribute_type
                                                             WHERE
                                                               name = 'First Name of Mother')
+                         AND pa.voided = 0
   -- Category of HIV screening
   LEFT JOIN
   (SELECT
