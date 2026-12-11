@@ -316,7 +316,7 @@ SET p.recent_hospitalization = cn_recent_hosp.name;
 DROP TEMPORARY TABLE IF EXISTS temp_stage_ncd_meds;
 CREATE TEMPORARY TABLE temp_stage_ncd_meds
 (
-SELECT person_id, concept_id, CONCEPT_NAME(value_coded, 'en') ncd_meds, obs_datetime FROM obs meds WHERE concept_id IN
+SELECT obs_id, person_id, concept_id, CONCEPT_NAME(value_coded, 'en') ncd_meds, obs_datetime FROM obs meds WHERE concept_id IN
 (SELECT concept_id FROM report_mapping rm_next WHERE (rm_next.source = 'PIH' AND rm_next.code = 'Medications prescribed at end of visit') OR
 (rm_next.source = 'PIH' AND rm_next.code = 'MEDICATION ORDERS')) AND meds.voided = 0
 AND meds.encounter_id IN (SELECT encounter_id FROM encounter WHERE voided = 0 AND encounter_type IN (@NCDInitEnc, @NCDFollowEnc))
@@ -340,7 +340,7 @@ GROUP BY person_id ORDER BY person_id
 DROP TEMPORARY TABLE IF EXISTS temp_baseline_ncd_meds;
 CREATE TEMPORARY TABLE temp_baseline_ncd_meds
 (
-SELECT tsnm.person_id, concept_id, baseline_date_ncd_meds, GROUP_CONCAT(ncd_meds ORDER BY ncd_meds SEPARATOR " | ") baseline_ncd_meds FROM temp_stage_ncd_meds tsnm INNER JOIN temp_baseline_ncd_meds_date tbnmd
+SELECT tsnm.person_id, concept_id, baseline_date_ncd_meds, GROUP_CONCAT(ncd_meds ORDER BY tsnm.obs_id SEPARATOR " | ") baseline_ncd_meds FROM temp_stage_ncd_meds tsnm INNER JOIN temp_baseline_ncd_meds_date tbnmd
 ON tsnm.person_id = tbnmd.person_id AND tsnm.obs_datetime = tbnmd.baseline_date_ncd_meds GROUP BY tsnm.person_id
 );
 
@@ -348,7 +348,7 @@ ON tsnm.person_id = tbnmd.person_id AND tsnm.obs_datetime = tbnmd.baseline_date_
 DROP TEMPORARY TABLE IF EXISTS temp_latest_ncd_meds;
 CREATE TEMPORARY TABLE temp_latest_ncd_meds
 (
-SELECT tsnm.person_id, concept_id, latest_date_ncd_meds, GROUP_CONCAT(ncd_meds ORDER BY ncd_meds SEPARATOR " | ") latest_ncd_meds FROM temp_stage_ncd_meds tsnm INNER JOIN temp_latest_ncd_meds_date tlnmd
+SELECT tsnm.person_id, concept_id, latest_date_ncd_meds, GROUP_CONCAT(ncd_meds ORDER BY tsnm.obs_id SEPARATOR " | ") latest_ncd_meds FROM temp_stage_ncd_meds tsnm INNER JOIN temp_latest_ncd_meds_date tlnmd
 ON tsnm.person_id = tlnmd.person_id AND tsnm.obs_datetime = tlnmd.latest_date_ncd_meds GROUP BY tlnmd.person_id
 );
 
@@ -506,14 +506,14 @@ ORDER BY tnfbd.person_id_1
 DROP TEMPORARY TABLE IF EXISTS temp_stage_ncd_nyha;
 CREATE TEMPORARY TABLE temp_stage_ncd_nyha
 (
-SELECT person_id, concept_id, CONCEPT_NAME(value_coded, 'en') nyha, DATE(obs_datetime) obsdatetime FROM obs WHERE concept_id = (SELECT concept_id FROM report_mapping rm_next WHERE rm_next.source = 'PIH' AND rm_next.code = 'NYHA CLASS')
+SELECT obs_id, person_id, concept_id, CONCEPT_NAME(value_coded, 'en') nyha, DATE(obs_datetime) obsdatetime FROM obs WHERE concept_id = (SELECT concept_id FROM report_mapping rm_next WHERE rm_next.source = 'PIH' AND rm_next.code = 'NYHA CLASS')
 AND voided = 0 AND encounter_id IN (SELECT encounter_id FROM encounter WHERE voided = 0 AND encounter_type IN (@NCDInitEnc, @NCDFollowEnc))
 );
 
 DROP TEMPORARY TABLE IF EXISTS temp_final_ncd_nyha;
 CREATE TEMPORARY TABLE temp_final_ncd_nyha
 (
-SELECT person_id, concept_id, GROUP_CONCAT(nyha ORDER BY nyha SEPARATOR " | ") last_nyha_classes, obsdatetime FROM temp_stage_ncd_nyha INNER JOIN
+SELECT person_id, concept_id, GROUP_CONCAT(nyha ORDER BY temp_stage_ncd_nyha.obs_id SEPARATOR " | ") last_nyha_classes, obsdatetime FROM temp_stage_ncd_nyha INNER JOIN
 temp_ncd_program ON temp_ncd_program.patient_id = temp_stage_ncd_nyha.person_id AND temp_ncd_program.last_ncd_encounter = temp_stage_ncd_nyha.obsdatetime
 GROUP BY temp_stage_ncd_nyha.person_id
 );
