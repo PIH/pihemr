@@ -5,16 +5,17 @@
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-2.0.xsd">
 
-    <changeSet id="20211026-pihcore-create-views" author="mgoodrich" runAlways="true" runOnChange="true">
-        <sqlFile endDelimiter=";" path="sql/create_views.sql" relativeToChangelogFile="true" stripComments="true" />
-    </changeSet>
-
     <changeSet id="20200713-pihcore-create-stored-procedures" author="PIH" runAlways="true" runOnChange="true">
         <sqlFile endDelimiter="#" path="sql/create_stored_procedures.sql" relativeToChangelogFile="true" stripComments="true" />
     </changeSet>
 
     <changeSet id="20200713-pihcore-create-functions" author="mgoodrich" runAlways="true" runOnChange="true">
         <sqlFile endDelimiter="#" path="sql/create_functions.sql" relativeToChangelogFile="true" stripComments="true" />
+    </changeSet>
+
+    <!-- After the functions: the locations view calls location_tag_ancestor. Before global_metadata, which reads report_mapping. -->
+    <changeSet id="20211026-pihcore-create-views" author="mgoodrich" runAlways="true" runOnChange="true">
+        <sqlFile endDelimiter=";" path="sql/create_views.sql" relativeToChangelogFile="true" stripComments="true" />
     </changeSet>
 
     <changeSet id="20200731-pihcore-global-metadata" author="mgoodrich" runAlways="true" runOnChange="true">
