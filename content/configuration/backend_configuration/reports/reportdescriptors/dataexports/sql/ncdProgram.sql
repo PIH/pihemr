@@ -287,9 +287,13 @@ SET p.height = height.value_numeric;
 DROP TEMPORARY TABLE IF EXISTS temp_ncd_lack_of_meds;
 CREATE TEMPORARY TABLE temp_ncd_lack_of_meds
 (
-SELECT person_id, concept_id, CONCEPT_NAME(value_coded, 'fr') lack_of_meds, MAX(DATE(obs_datetime)) obsdatetime FROM obs obs_lack_meds WHERE concept_id = (SELECT concept_id FROM report_mapping rm_next WHERE rm_next.source = 'PIH' AND rm_next.code = 'Lack of meds in last 2 days')
-AND obs_lack_meds.voided = 0 AND encounter_id IN (SELECT encounter_id FROM encounter WHERE voided = 0 AND encounter_type IN (@NCDInitEnc, @NCDFollowEnc))
-GROUP BY person_id
+SELECT person_id, concept_id, CONCEPT_NAME(value_coded, 'fr') lack_of_meds, DATE(obs_datetime) obsdatetime FROM obs obs_lack_meds
+WHERE obs_lack_meds.obs_id =
+  (SELECT o2.obs_id FROM obs o2 WHERE o2.person_id = obs_lack_meds.person_id AND o2.concept_id = obs_lack_meds.concept_id AND o2.voided = 0
+     AND o2.encounter_id IN (SELECT encounter_id FROM encounter WHERE voided = 0 AND encounter_type IN (@NCDInitEnc, @NCDFollowEnc))
+   ORDER BY o2.obs_datetime DESC, o2.obs_id DESC LIMIT 1)
+AND obs_lack_meds.concept_id = (SELECT concept_id FROM report_mapping rm_next WHERE rm_next.source = 'PIH' AND rm_next.code = 'Lack of meds in last 2 days')
+AND obs_lack_meds.voided = 0
 );
 
 UPDATE temp_ncd_program p
