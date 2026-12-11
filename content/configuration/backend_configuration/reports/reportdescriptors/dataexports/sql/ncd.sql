@@ -146,7 +146,7 @@ clinical_impression_summary text
 );
 
 insert into temp_ncd_section (patient_id, encounter_id, visit_id, encounter_location_id, encounter_type, encounter_datetime,visit_type)
-select e.patient_id, e.encounter_id, e.visit_id, e.location_id, group_concat(e.encounter_type order by e.encounter_id), e.encounter_datetime, encounterName(e.encounter_type)
+select e.patient_id, min(e.encounter_id), e.visit_id, null, group_concat(e.encounter_type order by e.encounter_id), null, null
 from encounter e
 inner join visit v on e.visit_id = v.visit_id and v.voided = 0
 where e.voided = 0 and e.encounter_type
@@ -158,6 +158,13 @@ AND DATE(e.encounter_datetime) >=  date(@startDate)
 AND DATE(e.encounter_datetime) <=  date(@endDate)
 AND v.location_id = @location
 GROUP BY e.visit_id;
+
+-- encounter-level columns from the first NCD encounter of the visit
+update temp_ncd_section tns
+inner join encounter e on e.encounter_id = tns.encounter_id
+set tns.encounter_location_id = e.location_id,
+    tns.encounter_datetime = e.encounter_datetime,
+    tns.visit_type = encounterName(e.encounter_type);
 
 -- Most recent ZL EMR ID    
 update temp_ncd_section tns set tns.emr_id = patient_identifier(patient_id, metadata_uuid('org.openmrs.module.emrapi', 'emr.primaryIdentifierType'));    
@@ -594,7 +601,7 @@ select
   Diastolic_BP,
   waist_circumference,
   hip_size,
-  ROUND(waist_circumference/hip_size,2) "Waist_Hip_Ratio",
+  CAST(ROUND(waist_circumference/hip_size,2) AS DECIMAL(10,2)) "Waist_Hip_Ratio",
   disease_category,
   comments other_disease_category,
   hypertension_stage,

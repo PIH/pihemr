@@ -616,6 +616,7 @@ select location_name(location_id) into locRegistered from encounter
 where patient_id = _patient_id
 and encounter_type = (select encounter_type_id from encounter_type et where uuid = '873f968a-73a8-4f9c-ac78-9f4778b751b6')
 and voided = 0
+order by encounter_id
 limit 1
 ;
     RETURN locRegistered;
@@ -641,6 +642,7 @@ select encounter_datetime into return_date from encounter
 where patient_id = _patient_id
 and encounter_type = (select encounter_type_id from encounter_type et where uuid = '873f968a-73a8-4f9c-ac78-9f4778b751b6')
 and voided = 0
+order by encounter_id
 limit 1
 ;
     RETURN return_date;
@@ -666,6 +668,7 @@ select encounter_id into ret from encounter
 where patient_id = _patient_id
   and encounter_type = (select encounter_type_id from encounter_type et where uuid = '873f968a-73a8-4f9c-ac78-9f4778b751b6')
   and voided = 0
+    order by encounter_id
     limit 1
 ;
 RETURN ret;
@@ -689,6 +692,7 @@ BEGIN
 select CONCAT(given_name, ' ', family_name) into providerName
 from person_name pn join provider pv on pn.person_id = pv.person_id AND pn.voided = 0
 join encounter_provider ep on pv.provider_id = ep.provider_id and ep.voided = 0 and ep.encounter_id = _encounter_id
+order by ep.encounter_provider_id, pn.person_name_id
 limit 1;
 
     RETURN providerName;
@@ -742,12 +746,14 @@ BEGIN
         from provider_role pr
                  join provider pv on pr.provider_role_id = pv.provider_role_id
                  join encounter_provider ep on pv.provider_id = ep.provider_id and ep.voided = 0 and ep.encounter_id = _encounter_id
+        order by ep.encounter_provider_id
         limit 1;
     ELSE
         select pr.name into providerType
         from providermanagement_provider_role pr
                  join provider pv on pr.provider_role_id = pv.provider_role_id
                  join encounter_provider ep on pv.provider_id = ep.provider_id and ep.voided = 0 and ep.encounter_id = _encounter_id
+        order by ep.encounter_provider_id
         limit 1;
     END IF;
     RETURN providerType;
@@ -3883,6 +3889,7 @@ BEGIN
              inner join concept_map_type cmt on cmt.concept_map_type_id = drm.concept_map_type and cmt.name = 'SAME-AS'
     where  crt.retired = 0
       and  drm.drug_id = _drug_id
+    order by drm.drug_reference_map_id
     limit 1;
 
     RETURN mapping;
@@ -4207,7 +4214,7 @@ BEGIN
 		 where o.voided = 0
  		and o.person_id =  _patient_id 
  		and o.concept_id = concept_from_mapping(_source, _term)
- 		order by obs_datetime desc limit 1);
+ 		order by obs_datetime desc, encounter_id desc limit 1);
 
     RETURN ret;
  END

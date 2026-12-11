@@ -66,42 +66,63 @@ LEFT OUTER JOIN obs ssrv ON e.encounter_id = ssrv.encounter_id AND ssrv.concept_
 LEFT OUTER JOIN concept_name ssrv_n ON ssrv.value_coded = ssrv_n.concept_id AND ssrv_n.locale = 'fr' AND ssrv_n.voided = 0 AND ssrv_n.locale_preferred = 1
 
 --Attending
-LEFT OUTER JOIN encounter_provider attending ON e.encounter_id = attending.encounter_id AND attending.voided = 0 AND attending.encounter_role_id = 6
+LEFT OUTER JOIN encounter_provider attending ON attending.encounter_provider_id =
+    (SELECT ep2.encounter_provider_id FROM encounter_provider ep2 WHERE ep2.encounter_id = e.encounter_id AND ep2.voided = 0 AND ep2.encounter_role_id = 6
+     ORDER BY ep2.encounter_provider_id LIMIT 1)
 LEFT OUTER JOIN provider attending_p ON attending.provider_id = attending_p.provider_id AND attending_p.retired = 0
-LEFT OUTER JOIN person_name attending_n ON attending_p.person_id = attending_n.person_id AND attending_n.voided = 0
+LEFT OUTER JOIN person_name attending_n ON attending_n.person_name_id =
+    (SELECT n3.person_name_id FROM person_name n3 WHERE n3.person_id = attending_p.person_id AND n3.voided = 0 ORDER BY n3.person_name_id LIMIT 1)
 
 --Assistant 1
-LEFT OUTER JOIN encounter_provider asst_1 ON e.encounter_id = asst_1.encounter_id AND asst_1.voided = 0 AND asst_1.encounter_role_id = 8
+LEFT OUTER JOIN encounter_provider asst_1 ON asst_1.encounter_provider_id =
+    (SELECT ep2.encounter_provider_id FROM encounter_provider ep2 WHERE ep2.encounter_id = e.encounter_id AND ep2.voided = 0 AND ep2.encounter_role_id = 8
+     ORDER BY ep2.encounter_provider_id LIMIT 1)
 LEFT OUTER JOIN provider asst_1_p ON asst_1.provider_id = asst_1_p.provider_id AND asst_1_p.retired = 0
-LEFT OUTER JOIN person_name asst_1_n ON asst_1_p.person_id = asst_1_n.person_id AND asst_1_n.voided = 0
+LEFT OUTER JOIN person_name asst_1_n ON asst_1_n.person_name_id =
+    (SELECT n3.person_name_id FROM person_name n3 WHERE n3.person_id = asst_1_p.person_id AND n3.voided = 0 ORDER BY n3.person_name_id LIMIT 1)
 
 --Assistant 2
-LEFT OUTER JOIN encounter_provider asst_2 ON e.encounter_id = asst_2.encounter_id AND asst_2.voided = 0 AND asst_2.encounter_role_id = 8 AND asst_2.encounter_provider_id != asst_1.encounter_provider_id
+LEFT OUTER JOIN encounter_provider asst_2 ON asst_2.encounter_provider_id =
+    (SELECT ep2.encounter_provider_id FROM encounter_provider ep2 WHERE ep2.encounter_id = e.encounter_id AND ep2.voided = 0 AND ep2.encounter_role_id = 8 AND ep2.encounter_provider_id > asst_1.encounter_provider_id
+     ORDER BY ep2.encounter_provider_id LIMIT 1)
 LEFT OUTER JOIN provider asst_2_p ON asst_2.provider_id = asst_2_p.provider_id AND asst_2_p.retired = 0
-LEFT OUTER JOIN person_name asst_2_n ON asst_2_p.person_id = asst_2_n.person_id AND asst_2_n.voided = 0
+LEFT OUTER JOIN person_name asst_2_n ON asst_2_n.person_name_id =
+    (SELECT n3.person_name_id FROM person_name n3 WHERE n3.person_id = asst_2_p.person_id AND n3.voided = 0 ORDER BY n3.person_name_id LIMIT 1)
 
 --Other assistant
 LEFT OUTER JOIN obs asst_nc ON e.encounter_id = asst_nc.encounter_id AND asst_nc.concept_id = 469 AND asst_nc.voided = 0
 
 --Anesthesiologist 1
-LEFT OUTER JOIN encounter_provider anesth_1 ON e.encounter_id = anesth_1.encounter_id AND anesth_1.voided = 0 AND anesth_1.encounter_role_id = 7
+LEFT OUTER JOIN encounter_provider anesth_1 ON anesth_1.encounter_provider_id =
+    (SELECT ep2.encounter_provider_id FROM encounter_provider ep2 WHERE ep2.encounter_id = e.encounter_id AND ep2.voided = 0 AND ep2.encounter_role_id = 7
+     ORDER BY ep2.encounter_provider_id LIMIT 1)
 LEFT OUTER JOIN provider anesth_1_p ON anesth_1.provider_id = anesth_1_p.provider_id AND anesth_1_p.retired = 0
-LEFT OUTER JOIN person_name anesth_1_n ON anesth_1_p.person_id = anesth_1_n.person_id AND anesth_1_n.voided = 0
+LEFT OUTER JOIN person_name anesth_1_n ON anesth_1_n.person_name_id =
+    (SELECT n3.person_name_id FROM person_name n3 WHERE n3.person_id = anesth_1_p.person_id AND n3.voided = 0 ORDER BY n3.person_name_id LIMIT 1)
 
 --Anesthesiologist 2
-LEFT OUTER JOIN encounter_provider anesth_2 ON e.encounter_id = anesth_2.encounter_id AND anesth_2.voided = 0 AND anesth_2.encounter_role_id = 7 AND anesth_2.encounter_provider_id != anesth_1.encounter_provider_id
+LEFT OUTER JOIN encounter_provider anesth_2 ON anesth_2.encounter_provider_id =
+    (SELECT ep2.encounter_provider_id FROM encounter_provider ep2 WHERE ep2.encounter_id = e.encounter_id AND ep2.voided = 0 AND ep2.encounter_role_id = 7 AND ep2.encounter_provider_id > anesth_1.encounter_provider_id
+     ORDER BY ep2.encounter_provider_id LIMIT 1)
 LEFT OUTER JOIN provider anesth_2_p ON anesth_2.provider_id = anesth_2_p.provider_id AND anesth_2_p.retired = 0
-LEFT OUTER JOIN person_name anesth_2_n ON anesth_2_p.person_id = anesth_2_n.person_id AND anesth_2_n.voided = 0
+LEFT OUTER JOIN person_name anesth_2_n ON anesth_2_n.person_name_id =
+    (SELECT n3.person_name_id FROM person_name n3 WHERE n3.person_id = anesth_2_p.person_id AND n3.voided = 0 ORDER BY n3.person_name_id LIMIT 1)
 
 --Nurse 1
-LEFT OUTER JOIN encounter_provider nurse_1 ON e.encounter_id = nurse_1.encounter_id AND nurse_1.voided = 0 AND nurse_1.encounter_role_id = 3
+LEFT OUTER JOIN encounter_provider nurse_1 ON nurse_1.encounter_provider_id =
+    (SELECT ep2.encounter_provider_id FROM encounter_provider ep2 WHERE ep2.encounter_id = e.encounter_id AND ep2.voided = 0 AND ep2.encounter_role_id = 3
+     ORDER BY ep2.encounter_provider_id LIMIT 1)
 LEFT OUTER JOIN provider nurse_1_p ON nurse_1.provider_id = nurse_1_p.provider_id AND nurse_1_p.retired = 0
-LEFT OUTER JOIN person_name nurse_1_n ON nurse_1_p.person_id = nurse_1_n.person_id AND nurse_1_n.voided = 0
+LEFT OUTER JOIN person_name nurse_1_n ON nurse_1_n.person_name_id =
+    (SELECT n3.person_name_id FROM person_name n3 WHERE n3.person_id = nurse_1_p.person_id AND n3.voided = 0 ORDER BY n3.person_name_id LIMIT 1)
 
 --Nurse 2
-LEFT OUTER JOIN encounter_provider nurse_2 ON e.encounter_id = nurse_2.encounter_id AND nurse_2.voided = 0 AND nurse_2.encounter_role_id = 3 AND nurse_2.encounter_provider_id != nurse_1.encounter_provider_id
+LEFT OUTER JOIN encounter_provider nurse_2 ON nurse_2.encounter_provider_id =
+    (SELECT ep2.encounter_provider_id FROM encounter_provider ep2 WHERE ep2.encounter_id = e.encounter_id AND ep2.voided = 0 AND ep2.encounter_role_id = 3 AND ep2.encounter_provider_id > nurse_1.encounter_provider_id
+     ORDER BY ep2.encounter_provider_id LIMIT 1)
 LEFT OUTER JOIN provider nurse_2_p ON nurse_2.provider_id = nurse_2_p.provider_id AND nurse_2_p.retired = 0
-LEFT OUTER JOIN person_name nurse_2_n ON nurse_2_p.person_id = nurse_2_n.person_id AND nurse_2_n.voided = 0
+LEFT OUTER JOIN person_name nurse_2_n ON nurse_2_n.person_name_id =
+    (SELECT n3.person_name_id FROM person_name n3 WHERE n3.person_id = nurse_2_p.person_id AND n3.voided = 0 ORDER BY n3.person_name_id LIMIT 1)
 
 --Pre-op Dx
 LEFT OUTER JOIN obs preop_1 ON e.encounter_id = preop_1.encounter_id AND preop_1.concept_id = 445 AND preop_1.voided = 0

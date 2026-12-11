@@ -240,6 +240,7 @@ update temp_dx_patient t
 inner join person_address a on a.person_address_id =
 	(select a2.person_address_id from person_address a2
 	where a2.person_id = t.patient_id
+	and a2.voided = 0
 	order by preferred desc, date_created desc, person_address_id desc limit 1)
 set 	t.department = a.state_province,
 	t.commune = a.city_village,

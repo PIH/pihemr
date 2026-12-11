@@ -28,7 +28,7 @@ INSERT INTO temp_ncd_last_ncd_enc(patient_id, encounter_datetime)
 
 UPDATE temp_ncd_last_ncd_enc tlne
 SET tlne.encounter_id = (SELECT e.encounter_id FROM encounter e WHERE e.patient_id = tlne.patient_id AND e.encounter_datetime = tlne.encounter_datetime
-    AND e.encounter_type IN (@NCDInitEnc, @NCDFollowEnc) AND e.voided = 0 ORDER BY e.encounter_id DESC LIMIT 1);
+    AND e.encounter_type IN (@NCDInitEnc, @NCDFollowEnc) AND e.voided = 0 ORDER BY e.encounter_id ASC LIMIT 1);
 
 -- set the secs to 00:00
 UPDATE temp_ncd_last_ncd_enc tlne
@@ -40,10 +40,10 @@ CREATE TEMPORARY TABLE temp_table_weight
 (SELECT obs_id, person_id, DATE(obs_datetime) obsdatetime, value_numeric FROM obs WHERE voided = 0 AND concept_id = 
 (SELECT concept_id FROM report_mapping rm_syst WHERE rm_syst.source = 'PIH' AND rm_syst.code = 'WEIGHT (KG)'));
 CREATE INDEX temp_table_weight_obs_id ON temp_table_weight (obs_id);
--- one obs per person and day: the last entered
+-- one obs per person and day: the first entered
 DROP TEMPORARY TABLE IF EXISTS temp_table_weight_pick;
 CREATE TEMPORARY TABLE temp_table_weight_pick
-(SELECT person_id, obsdatetime, MAX(obs_id) obs_id FROM temp_table_weight GROUP BY person_id, obsdatetime);
+(SELECT person_id, obsdatetime, MIN(obs_id) obs_id FROM temp_table_weight GROUP BY person_id, obsdatetime);
 CREATE INDEX temp_table_weight_pick_person_date ON temp_table_weight_pick (person_id, obsdatetime);
 
 UPDATE temp_ncd_last_ncd_enc tlne
@@ -57,10 +57,10 @@ CREATE TEMPORARY TABLE temp_table_sys_bp
 (SELECT obs_id, person_id, DATE(obs_datetime) obsdatetime, value_numeric FROM obs WHERE voided = 0 AND concept_id = 
 (SELECT concept_id FROM report_mapping rm_syst WHERE rm_syst.source = 'PIH' AND rm_syst.code = 'Systolic Blood Pressure'));
 CREATE INDEX temp_table_sys_bp_obs_id ON temp_table_sys_bp (obs_id);
--- one obs per person and day: the last entered
+-- one obs per person and day: the first entered
 DROP TEMPORARY TABLE IF EXISTS temp_table_sys_bp_pick;
 CREATE TEMPORARY TABLE temp_table_sys_bp_pick
-(SELECT person_id, obsdatetime, MAX(obs_id) obs_id FROM temp_table_sys_bp GROUP BY person_id, obsdatetime);
+(SELECT person_id, obsdatetime, MIN(obs_id) obs_id FROM temp_table_sys_bp GROUP BY person_id, obsdatetime);
 CREATE INDEX temp_table_sys_bp_pick_person_date ON temp_table_sys_bp_pick (person_id, obsdatetime);
 
 UPDATE temp_ncd_last_ncd_enc tlne
@@ -77,10 +77,10 @@ CREATE TEMPORARY TABLE temp_table_dia_bp
 (SELECT obs_id, person_id, DATE(obs_datetime) obsdatetime, value_numeric FROM obs WHERE voided = 0 AND concept_id = 
 (SELECT concept_id FROM report_mapping rm_syst WHERE rm_syst.source = 'PIH' AND rm_syst.code = 'Diastolic Blood Pressure'));
 CREATE INDEX temp_table_dia_bp_obs_id ON temp_table_dia_bp (obs_id);
--- one obs per person and day: the last entered
+-- one obs per person and day: the first entered
 DROP TEMPORARY TABLE IF EXISTS temp_table_dia_bp_pick;
 CREATE TEMPORARY TABLE temp_table_dia_bp_pick
-(SELECT person_id, obsdatetime, MAX(obs_id) obs_id FROM temp_table_dia_bp GROUP BY person_id, obsdatetime);
+(SELECT person_id, obsdatetime, MIN(obs_id) obs_id FROM temp_table_dia_bp GROUP BY person_id, obsdatetime);
 CREATE INDEX temp_table_dia_bp_pick_person_date ON temp_table_dia_bp_pick (person_id, obsdatetime);
 
 UPDATE temp_ncd_last_ncd_enc tlne
@@ -183,19 +183,24 @@ p.street_landmark = d.street_landmark;
 
 -- Telephone number
 UPDATE temp_ncd_program p
-LEFT OUTER JOIN person_attribute pa ON pa.person_id = p.patient_id AND pa.voided = 0 AND pa.person_attribute_type_id = (SELECT person_attribute_type_id
-FROM person_attribute_type WHERE uuid = "14d4f066-15f5-102d-96e4-000c29c2a5d7")
+LEFT OUTER JOIN person_attribute pa ON pa.person_attribute_id =
+    (SELECT pa2.person_attribute_id FROM person_attribute pa2 WHERE pa2.person_id = p.patient_id AND pa2.voided = 0 AND pa2.person_attribute_type_id =
+    (SELECT person_attribute_type_id FROM person_attribute_type WHERE uuid = "14d4f066-15f5-102d-96e4-000c29c2a5d7")
+    ORDER BY pa2.person_attribute_id LIMIT 1)
 SET p.telephone_number = pa.value;
 
 -- telephone number of contact
 UPDATE temp_ncd_program p
-LEFT OUTER JOIN obs contact_telephone ON contact_telephone.person_id = p.patient_id AND contact_telephone.voided = 0 AND contact_telephone.concept_id = (SELECT concept_id FROM
-report_mapping WHERE source="PIH" AND code="TELEPHONE NUMBER OF CONTACT")
+LEFT OUTER JOIN obs contact_telephone ON contact_telephone.obs_id =
+    (SELECT o2.obs_id FROM obs o2 WHERE o2.person_id = p.patient_id AND o2.voided = 0 AND o2.concept_id = (SELECT concept_id FROM
+    report_mapping WHERE source="PIH" AND code="TELEPHONE NUMBER OF CONTACT") ORDER BY o2.obs_id LIMIT 1)
 SET p.contact_telephone_number = contact_telephone.value_text;
 
 -- patient state
 UPDATE temp_ncd_program p
-LEFT OUTER JOIN patient_state ps ON ps.patient_program_id = p.patient_program_id AND ps.end_date IS NULL AND ps.voided = 0
+LEFT OUTER JOIN patient_state ps ON ps.patient_state_id =
+    (SELECT ps2.patient_state_id FROM patient_state ps2 WHERE ps2.patient_program_id = p.patient_program_id AND ps2.end_date IS NULL AND ps2.voided = 0
+    ORDER BY ps2.patient_state_id LIMIT 1)
 LEFT OUTER JOIN program_workflow_state pws ON pws.program_workflow_state_id = ps.state AND pws.retired = 0
 LEFT OUTER JOIN concept_name cn_state ON cn_state.concept_id = pws.concept_id  AND cn_state.locale = 'en' AND cn_state.locale_preferred = '1'  AND cn_state.voided = 0
 -- outcome
@@ -273,7 +278,8 @@ LEFT OUTER JOIN obs height ON height.obs_id =
 (SELECT obs_id FROM obs o2 WHERE o2.person_id = p.patient_id
     AND o2.concept_id =
       (SELECT concept_id FROM report_mapping rm_syst WHERE rm_syst.source = 'PIH' AND rm_syst.code = 'HEIGHT (CM)')
-    ORDER BY o2.obs_datetime DESC LIMIT 1
+    AND o2.voided = 0
+    ORDER BY o2.obs_datetime DESC, o2.obs_id DESC LIMIT 1
     ) AND height.voided = 0   
 SET p.height = height.value_numeric;
  

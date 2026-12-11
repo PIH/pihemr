@@ -64,9 +64,15 @@ INNER JOIN encounter e ON p.patient_id = e.patient_id and e.voided = 0 AND e.enc
 INNER JOIN location el ON e.location_id = el.location_id
 
 -- Provider Name
-INNER JOIN encounter_provider ep ON ep.encounter_id = e.encounter_id and ep.voided = 0
+INNER JOIN encounter_provider ep ON ep.encounter_id = e.encounter_id AND ep.encounter_provider_id =
+    (SELECT ep2.encounter_provider_id FROM encounter_provider ep2
+     INNER JOIN provider pv2 ON pv2.provider_id = ep2.provider_id
+     WHERE ep2.encounter_id = e.encounter_id AND ep2.voided = 0
+     AND EXISTS (SELECT 1 FROM person_name pn2 WHERE pn2.person_id = pv2.person_id AND pn2.voided = 0)
+     ORDER BY ep2.encounter_provider_id LIMIT 1)
 INNER JOIN provider pv ON pv.provider_id = ep.provider_id
-INNER JOIN person_name pn ON pn.person_id = pv.person_id and pn.voided = 0
+INNER JOIN person_name pn ON pn.person_id = pv.person_id AND pn.person_name_id =
+    (SELECT pn3.person_name_id FROM person_name pn3 WHERE pn3.person_id = pv.person_id AND pn3.voided = 0 ORDER BY pn3.person_name_id LIMIT 1)
 
 -- Encounter type
 INNER JOIN encounter_type et on e.encounter_type = et.encounter_type_id

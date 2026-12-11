@@ -133,6 +133,7 @@ inner join encounter e on e.patient_id = t.patient_id and e.encounter_type = @en
 	and date(e.encounter_datetime) >= date(t.date_enrolled) and (date(e.encounter_datetime) <= date(t.date_completed) or t.date_completed is null)
 inner join obs o on o.encounter_id  = e.encounter_id and o.voided = 0 
 	and o.concept_id in (@latest_diagnosis) -- , @zlds_score,@whodas_score,@seizures,@medication)
+order by o.obs_id
 ;
 
 drop temporary table if exists temp_obs_dup;
@@ -172,6 +173,7 @@ inner join encounter e on e.patient_id = t.patient_id and e.encounter_type = @en
 	and date(e.encounter_datetime) >= date(t.date_enrolled) and (date(e.encounter_datetime) <= date(t.date_completed) or t.date_completed is null)
 inner join obs o on o.encounter_id  = e.encounter_id and o.voided = 0 
 	and o.concept_id in (@zlds_score) 
+order by o.obs_id
 ;
 
 drop temporary table if exists temp_obs_dup;
@@ -232,6 +234,7 @@ inner join encounter e on e.patient_id = t.patient_id and e.encounter_type = @en
 	and date(e.encounter_datetime) >= date(t.date_enrolled) and (date(e.encounter_datetime) <= date(t.date_completed) or t.date_completed is null)
 inner join obs o on o.encounter_id  = e.encounter_id and o.voided = 0 
 	and o.concept_id in (@whodas_score) 
+order by o.obs_id
 ;
 
 drop temporary table if exists temp_obs_dup;
@@ -291,6 +294,7 @@ inner join encounter e on e.patient_id = t.patient_id and e.encounter_type = @en
 	and date(e.encounter_datetime) >= date(t.date_enrolled) and (date(e.encounter_datetime) <= date(t.date_completed) or t.date_completed is null)
 inner join obs o on o.encounter_id  = e.encounter_id and o.voided = 0 
 	and o.concept_id in (@seizures) 
+order by o.obs_id
 ;
 
 drop temporary table if exists temp_obs_dup;
@@ -462,6 +466,7 @@ inner join encounter e on e.patient_id = t.patient_id and e.encounter_type = @en
 	and date(e.encounter_datetime) >= date(t.date_enrolled) and (date(e.encounter_datetime) <= date(t.date_completed) or t.date_completed is null)
 inner join obs o on o.encounter_id  = e.encounter_id and o.voided = 0 
 	and o.concept_id in (@return_visit_date) 
+order by o.obs_id
 ;
 
 drop temporary table if exists temp_obs_dup;
