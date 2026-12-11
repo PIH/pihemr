@@ -387,15 +387,24 @@ p.other_category = cats.Other_Category;
 DROP TEMPORARY TABLE IF EXISTS temp_stage_ncd_diagnoses;
 CREATE TEMPORARY TABLE temp_stage_ncd_diagnoses
 (
+obs_id INT(11),
 person_id INT(11),
 concept_id INT(11),
 value_coded INT(11),
 obs_datetime DATETIME
 );
-INSERT INTO temp_stage_ncd_diagnoses (person_id, concept_id, value_coded, obs_datetime)
-  SELECT person_id, concept_id, value_coded, DATE(obs_datetime) FROM obs WHERE encounter_id IN (SELECT encounter_id FROM encounter WHERE voided = 0 AND encounter_type IN (@NCDInitEnc, @NCDFollowEnc))
+INSERT INTO temp_stage_ncd_diagnoses (obs_id, person_id, concept_id, value_coded, obs_datetime)
+  SELECT obs_id, person_id, concept_id, value_coded, DATE(obs_datetime) FROM obs WHERE encounter_id IN (SELECT encounter_id FROM encounter WHERE voided = 0 AND encounter_type IN (@NCDInitEnc, @NCDFollowEnc))
   AND concept_id = (SELECT concept_id FROM report_mapping WHERE source = 'PIH' AND code = 'DIAGNOSIS') AND voided = 0;
 
+DROP TEMPORARY TABLE IF EXISTS temp_stage_ncd_non_coded_diagnoses;
+CREATE TEMPORARY TABLE temp_stage_ncd_non_coded_diagnoses (INDEX (person_id, obs_datetime))
+(
+SELECT obs_id, person_id, DATE(obs_datetime) obs_datetime, value_text FROM obs WHERE encounter_id IN (SELECT encounter_id FROM encounter WHERE voided = 0 AND encounter_type IN (@NCDInitEnc, @NCDFollowEnc))
+  AND concept_id = (SELECT concept_id FROM report_mapping WHERE source = 'PIH' AND code = 'Diagnosis or problem, non-coded') AND voided = 0
+);
+
+-- baseline diagnoses, from the first diagnosis date: diagnosis 1-3 are the first three different diagnoses entered on that date
 DROP TEMPORARY TABLE IF EXISTS temp_ncd_first_baseline_diagnoses;
 CREATE TEMPORARY TABLE temp_ncd_first_baseline_diagnoses
 (
@@ -405,40 +414,42 @@ value_coded_1 INT(11),
 obs_datetime_1 DATETIME,
 baseline_non_coded_diagnosis TEXT
 );
-INSERT INTO temp_ncd_first_baseline_diagnoses (person_id_1, concept_id_1, value_coded_1, obs_datetime_1)
-  SELECT person_id, concept_id, value_coded, MIN(obs_datetime) baseline_date_of_diagnosis FROM temp_stage_ncd_diagnoses tsnld GROUP BY tsnld.person_id ORDER BY tsnld.person_id;
--- baseline 3 diagnoses
+INSERT INTO temp_ncd_first_baseline_diagnoses (person_id_1, concept_id_1, obs_datetime_1)
+  SELECT person_id, MIN(concept_id), MIN(obs_datetime) FROM temp_stage_ncd_diagnoses tsnld GROUP BY tsnld.person_id;
+
 UPDATE temp_ncd_first_baseline_diagnoses tnfbd
-LEFT JOIN (SELECT person_id, concept_id, DATE(obs_datetime) obsdatetime, value_text
-FROM  obs o WHERE o.concept_id = (SELECT concept_id FROM report_mapping WHERE source = 'PIH' AND code = 'Diagnosis or problem, non-coded') AND o.voided = 0 AND
-o.encounter_id IN (SELECT encounter_id FROM encounter WHERE voided = 0 AND encounter_type IN (@NCDInitEnc, @NCDFollowEnc))) ob
-  ON ob.person_id = tnfbd.person_id_1 AND tnfbd.obs_datetime_1 = ob.obsdatetime
-SET tnfbd.baseline_non_coded_diagnosis = ob.value_text;
+SET tnfbd.baseline_non_coded_diagnosis = (SELECT n.value_text FROM temp_stage_ncd_non_coded_diagnoses n WHERE n.person_id = tnfbd.person_id_1 AND n.obs_datetime = tnfbd.obs_datetime_1
+  ORDER BY n.obs_id LIMIT 1);
 
 DROP TEMPORARY TABLE IF EXISTS temp_ncd_filtered_baseline_diagnoses_2;
-CREATE TEMPORARY TABLE temp_ncd_filtered_baseline_diagnoses_2
+CREATE TEMPORARY TABLE temp_ncd_filtered_baseline_diagnoses_2 (INDEX (person_id))
 (
-SELECT person_id, concept_id, value_coded, obs_datetime, person_id_1, concept_id_1, value_coded_1, obs_datetime_1 FROM temp_stage_ncd_diagnoses tsnld INNER JOIN
+SELECT obs_id, person_id, value_coded FROM temp_stage_ncd_diagnoses tsnld INNER JOIN
 temp_ncd_first_baseline_diagnoses tnfbd ON tsnld.person_id = tnfbd.person_id_1 AND tsnld.obs_datetime = tnfbd.obs_datetime_1
 );
+
+UPDATE temp_ncd_first_baseline_diagnoses tnfbd
+SET tnfbd.value_coded_1 = (SELECT d.value_coded FROM temp_ncd_filtered_baseline_diagnoses_2 d WHERE d.person_id = tnfbd.person_id_1 ORDER BY d.obs_id LIMIT 1);
 
 DROP TEMPORARY TABLE IF EXISTS temp_ncd_filtered_baseline_diagnoses_3;
 CREATE TEMPORARY TABLE temp_ncd_filtered_baseline_diagnoses_3
 (
-SELECT person_id, concept_id, value_coded, obs_datetime FROM temp_ncd_filtered_baseline_diagnoses_2 tnfbd2 INNER JOIN temp_ncd_first_baseline_diagnoses tnfbd
-  ON tnfbd2.person_id = tnfbd.person_id_1 AND tnfbd2.value_coded <> tnfbd.value_coded_1 GROUP BY tnfbd2.person_id
+SELECT tnfbd.person_id_1 person_id,
+  (SELECT d.value_coded FROM temp_ncd_filtered_baseline_diagnoses_2 d WHERE d.person_id = tnfbd.person_id_1 AND d.value_coded <> tnfbd.value_coded_1
+   ORDER BY d.obs_id LIMIT 1) value_coded
+FROM temp_ncd_first_baseline_diagnoses tnfbd
 );
 
 DROP TEMPORARY TABLE IF EXISTS temp_ncd_filtered_baseline_diagnoses_4;
 CREATE TEMPORARY TABLE temp_ncd_filtered_baseline_diagnoses_4
 (
-SELECT tnfbd2.person_id, tnfbd2.concept_id, tnfbd2.value_coded, tnfbd2.obs_datetime FROM temp_ncd_filtered_baseline_diagnoses_2 tnfbd2 INNER JOIN temp_ncd_filtered_baseline_diagnoses_3 tnfbd3 ON tnfbd2.person_id = tnfbd3.person_id
-AND tnfbd2.obs_datetime = tnfbd3.obs_datetime AND tnfbd2.value_coded NOT IN (tnfbd3.value_coded)
-  INNER JOIN temp_ncd_first_baseline_diagnoses tnfbd ON tnfbd2.person_id = tnfbd.person_id_1 AND tnfbd2.obs_datetime = tnfbd.obs_datetime_1
-  AND  tnfbd2.value_coded NOT IN (tnfbd.value_coded_1) GROUP BY tnfbd2.person_id
+SELECT tnfbd3.person_id,
+  (SELECT d.value_coded FROM temp_ncd_filtered_baseline_diagnoses_2 d WHERE d.person_id = tnfbd3.person_id AND d.value_coded NOT IN (tnfbd.value_coded_1, tnfbd3.value_coded)
+   ORDER BY d.obs_id LIMIT 1) value_coded
+FROM temp_ncd_filtered_baseline_diagnoses_3 tnfbd3 INNER JOIN temp_ncd_first_baseline_diagnoses tnfbd ON tnfbd3.person_id = tnfbd.person_id_1
 );
 
--- last 3 diagnoses
+-- latest diagnoses, from the last diagnosis date: diagnosis 1-3 are the first three different diagnoses entered on that date
 DROP TEMPORARY TABLE IF EXISTS temp_ncd_first_latest_diagnoses;
 CREATE TEMPORARY TABLE temp_ncd_first_latest_diagnoses
 (
@@ -448,37 +459,39 @@ value_coded_2 INT(11),
 obs_datetime_2 DATETIME,
 latest_non_coded_diagnosis TEXT
 );
-INSERT INTO temp_ncd_first_latest_diagnoses (person_id_2, concept_id_2, value_coded_2, obs_datetime_2)
-  SELECT person_id, concept_id, value_coded, MAX(obs_datetime) latest_date_of_diagnosis FROM temp_stage_ncd_diagnoses tsnld GROUP BY tsnld.person_id ORDER BY tsnld.person_id;
+INSERT INTO temp_ncd_first_latest_diagnoses (person_id_2, concept_id_2, obs_datetime_2)
+  SELECT person_id, MIN(concept_id), MAX(obs_datetime) FROM temp_stage_ncd_diagnoses tsnld GROUP BY tsnld.person_id;
 
 UPDATE temp_ncd_first_latest_diagnoses tnfld
-LEFT JOIN (SELECT person_id, concept_id, DATE(obs_datetime) obsdatetime, value_text
-FROM  obs o WHERE o.concept_id = (SELECT concept_id FROM report_mapping WHERE source = 'PIH' AND code = 'Diagnosis or problem, non-coded') AND o.voided = 0 AND
-o.encounter_id IN (SELECT encounter_id FROM encounter WHERE voided = 0 AND encounter_type IN (@NCDInitEnc, @NCDFollowEnc))) o1
-  ON o1.person_id = tnfld.person_id_2 AND tnfld.obs_datetime_2 = o1.obsdatetime
-SET tnfld.latest_non_coded_diagnosis = o1.value_text;
+SET tnfld.latest_non_coded_diagnosis = (SELECT n.value_text FROM temp_stage_ncd_non_coded_diagnoses n WHERE n.person_id = tnfld.person_id_2 AND n.obs_datetime = tnfld.obs_datetime_2
+  ORDER BY n.obs_id LIMIT 1);
 
 DROP TEMPORARY TABLE IF EXISTS temp_ncd_filtered_latest_diagnoses_2;
-CREATE TEMPORARY TABLE temp_ncd_filtered_latest_diagnoses_2
+CREATE TEMPORARY TABLE temp_ncd_filtered_latest_diagnoses_2 (INDEX (person_id))
 (
-SELECT person_id, concept_id, value_coded, obs_datetime, person_id_2, concept_id_2, value_coded_2, obs_datetime_2 FROM temp_stage_ncd_diagnoses tsnld INNER JOIN
+SELECT obs_id, person_id, value_coded FROM temp_stage_ncd_diagnoses tsnld INNER JOIN
 temp_ncd_first_latest_diagnoses tnfld ON tsnld.person_id = tnfld.person_id_2 AND tsnld.obs_datetime = tnfld.obs_datetime_2
 );
+
+UPDATE temp_ncd_first_latest_diagnoses tnfld
+SET tnfld.value_coded_2 = (SELECT d.value_coded FROM temp_ncd_filtered_latest_diagnoses_2 d WHERE d.person_id = tnfld.person_id_2 ORDER BY d.obs_id LIMIT 1);
 
 DROP TEMPORARY TABLE IF EXISTS temp_ncd_filtered_latest_diagnoses_3;
 CREATE TEMPORARY TABLE temp_ncd_filtered_latest_diagnoses_3
 (
-SELECT person_id, concept_id, value_coded, obs_datetime FROM temp_ncd_filtered_latest_diagnoses_2 tnfld2 INNER JOIN temp_ncd_first_latest_diagnoses tnfld
-  ON tnfld2.person_id = tnfld.person_id_2 AND tnfld2.value_coded <> tnfld.value_coded_2 GROUP BY tnfld2.person_id
+SELECT tnfld.person_id_2 person_id,
+  (SELECT d.value_coded FROM temp_ncd_filtered_latest_diagnoses_2 d WHERE d.person_id = tnfld.person_id_2 AND d.value_coded <> tnfld.value_coded_2
+   ORDER BY d.obs_id LIMIT 1) value_coded
+FROM temp_ncd_first_latest_diagnoses tnfld
 );
 
 DROP TEMPORARY TABLE IF EXISTS temp_ncd_filtered_latest_diagnoses_4;
 CREATE TEMPORARY TABLE temp_ncd_filtered_latest_diagnoses_4
 (
-SELECT tnfld2.person_id, tnfld2.concept_id, tnfld2.value_coded, tnfld2.obs_datetime FROM temp_ncd_filtered_latest_diagnoses_2 tnfld2 INNER JOIN temp_ncd_filtered_latest_diagnoses_3 tnfld3 ON tnfld2.person_id = tnfld3.person_id
-AND tnfld2.obs_datetime = tnfld3.obs_datetime AND tnfld2.value_coded NOT IN (tnfld3.value_coded)
-  INNER JOIN temp_ncd_first_latest_diagnoses tnfld ON tnfld2.person_id = tnfld.person_id_2 AND tnfld2.obs_datetime = tnfld.obs_datetime_2
-  AND  tnfld2.value_coded NOT IN (tnfld.value_coded_2) GROUP BY tnfld2.person_id
+SELECT tnfld3.person_id,
+  (SELECT d.value_coded FROM temp_ncd_filtered_latest_diagnoses_2 d WHERE d.person_id = tnfld3.person_id AND d.value_coded NOT IN (tnfld.value_coded_2, tnfld3.value_coded)
+   ORDER BY d.obs_id LIMIT 1) value_coded
+FROM temp_ncd_filtered_latest_diagnoses_3 tnfld3 INNER JOIN temp_ncd_first_latest_diagnoses tnfld ON tnfld3.person_id = tnfld.person_id_2
 );
 
 DROP TEMPORARY TABLE IF EXISTS temp_ncd_final_diagnoses;
