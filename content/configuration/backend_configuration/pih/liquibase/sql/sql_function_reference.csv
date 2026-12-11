@@ -135,3 +135,6 @@ users,user_latest_login,user_id,datetime,returns the date of the users most rece
 users,user_num_logins,user_id,int,"returns the number of logins recorded for the given user id, or 0 if none recorded",
 users,person_name_of_user,user_id,person_name,returns person name of user,
 Monthly reporting,load_end_of_month_dates (procedure),"start_date, end_date",END_OF_MONTH_DATES table,creates a table with a row for every end of month date between the start date and end date,
+locations,location_tag_ancestor,"location_id, tag name",location name,"walks up the location hierarchy from the location (inclusive) and returns the name of the first location with that tag, or null",
+functions from temp_obs table,answerEverExists_from_temp_using_concept_id,"patient_id, question concept_id, answer concept_id, datetime",boolean,"returns 1 if that question and answer were ever recorded for the patient since the datetime (null to disregard the datetime), from the temp_obs table",
+functions from temp_obs table,last_value_coded_list_from_temp_using_concept_id,"patient_id, concept_id, locale",list of concept names,"returns the coded answers of that concept in the patient's latest encounter that recorded it, sorted and separated by |",
