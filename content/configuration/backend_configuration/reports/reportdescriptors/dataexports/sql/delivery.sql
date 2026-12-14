@@ -265,7 +265,7 @@ max(case when concept_id = @Transfusion and value_coded = @yes then 1
 max(case when concept_id = @placenta_delivery then concept_name(value_coded, @locale) end) "placenta_delivery",
 max(case when concept_id = @fetal_membrane_status and value_coded = @Intact_fetal_membranes then 1
 		 when concept_id = @fetal_membrane_status and value_coded = @Ruptured_fetal_membranes then 0 end) "Intact_membranes",
-group_concat(DISTINCT case when concept_id = @maternal_delivery_type_deprecated then concept_name(value_coded, @locale) end  separator ' | ') "maternal_delivery_type_deprecated",
+group_concat(DISTINCT case when concept_id = @maternal_delivery_type_deprecated then concept_name(value_coded, @locale) end order by case when concept_id = @maternal_delivery_type_deprecated then concept_name(value_coded, @locale) end separator ' | ') "maternal_delivery_type_deprecated",
 max(case when concept_id = @procedure_performed and value_coded = @Perineal_suture then 1 end)  "Perineal_suture",
 max(case when concept_id = @procedure_performed and value_coded = @Episiotomy then 1 end)  "Episiotomy",
 max(case when concept_id = @procedure_performed and value_coded = @C_section_with_tubal_ligation then 1 end)  "C_section_with_tubal_ligation",
@@ -502,7 +502,7 @@ drop temporary table if exists temp_obs_collated;
 create temporary table temp_obs_collated 
 select encounter_id,
 max(case when concept_id = @number_prenatal_visits then value_numeric end) "number_prenatal_visits",
-group_concat(case when concept_id = @referred_by then concept_name(value_coded, @locale) end separator ' | ') "referred_by",
+group_concat(case when concept_id = @referred_by then concept_name(value_coded, @locale) end order by o.obs_id separator ' | ') "referred_by",
 max(case when concept_id = @referred_by and value_coded = @other then comments end) "referred_by_other_details",
 max(case when concept_id = @nutrition_newborn_counseling and value_coded = @yes then 1
 		 when concept_id = @nutrition_newborn_counseling and value_coded = @no then 0 end) "nutrition_newborn_counseling",

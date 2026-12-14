@@ -216,8 +216,8 @@ INNER JOIN person pr ON pr.person_id = e.patient_id
 LEFT JOIN encounter_type et ON et.encounter_type_id = e.encounter_type
 INNER JOIN visit v ON v.visit_id = e.visit_id AND v.voided = 0
 WHERE
-DATE(e.encounter_datetime) >=  @startDate AND
-DATE(e.encounter_datetime) <=  @endDate AND
+e.encounter_datetime >= DATE(@startDate) AND
+e.encounter_datetime < DATE_ADD(DATE(@endDate), INTERVAL 1 DAY) AND
 pr.voided = 0 AND
 p.voided = 0 AND
 e.voided = 0 AND
@@ -453,7 +453,7 @@ et.name IN ('COVID-19 Admission' , 'COVID-19 Progress',
 
 DROP TEMPORARY TABLE IF EXISTS temp_stage2_ivf;
 CREATE TEMPORARY TABLE temp_stage2_ivf(
-SELECT person_id, encounter_id, obs_group_id, GROUP_CONCAT(ivf_values SEPARATOR " | ") ivf_value_coded FROM temp_stage1_ivf
+SELECT person_id, encounter_id, obs_group_id, GROUP_CONCAT(ivf_values ORDER BY obs_id SEPARATOR " | ") ivf_value_coded FROM temp_stage1_ivf
 GROUP BY obs_group_id, person_id);
 
 ALTER TABLE temp_stage2_ivf

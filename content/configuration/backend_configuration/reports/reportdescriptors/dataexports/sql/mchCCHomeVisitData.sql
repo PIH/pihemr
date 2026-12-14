@@ -129,7 +129,7 @@ set tj9mhv.systolic_bp = o.value_numeric,
 update temp_j9_mother_home_visit tj9mhv
 left join
 (
-select o.encounter_id encounterid, group_concat(name separator ' | ') symptom_present from obs o join concept_name cn on o.voided = 0 and cn.concept_id = o.value_coded and cn.voided = 0 and o.concept_id =
+select o.encounter_id encounterid, group_concat(name order by o.obs_id separator ' | ') symptom_present from obs o join concept_name cn on o.voided = 0 and cn.concept_id = o.value_coded and cn.voided = 0 and o.concept_id =
 @symptom_present and cn.locale = "fr" and concept_name_type = "FULLY_SPECIFIED" group by o.encounter_id
 ) o on o.encounterid = tj9mhv.encounter_id
 set tj9mhv.symptom_present = o.symptom_present;
@@ -173,7 +173,7 @@ set
 update temp_j9_mother_home_visit tj9mhv
 left join
 (
-select o.encounter_id encounterid, group_concat(name separator ' | ') counseling_pregnancy_danger_signs from obs o join concept_name cn on
+select o.encounter_id encounterid, group_concat(name order by o.obs_id separator ' | ') counseling_pregnancy_danger_signs from obs o join concept_name cn on
 o.voided = 0 and cn.concept_id = o.value_coded and cn.voided = 0 and o.concept_id =
 @counseling_pregnancy_danger_signs and cn.locale = "fr" and concept_name_type = "FULLY_SPECIFIED" group by o.encounter_id
 ) o on o.encounterid = tj9mhv.encounter_id
@@ -183,7 +183,7 @@ set tj9mhv.counseling_pregnancy_danger_signs = o.counseling_pregnancy_danger_sig
 update temp_j9_mother_home_visit tj9mhv
 left join
 (
-select o.encounter_id encounterid, group_concat(name separator ' | ') method_of_family_planning from obs o join concept_name cn on
+select o.encounter_id encounterid, group_concat(name order by o.obs_id separator ' | ') method_of_family_planning from obs o join concept_name cn on
 o.voided = 0 and cn.concept_id = o.value_coded and cn.voided = 0 and o.concept_id =
 @method_family_planning and cn.locale = "fr" and concept_name_type = "FULLY_SPECIFIED" group by o.encounter_id
 ) o on o.encounterid = tj9mhv.encounter_id
@@ -195,7 +195,7 @@ set tj9mhv.family_planning_methods = o.method_of_family_planning;
 update temp_j9_mother_home_visit tj9mhv
 left join
 (
-select o.encounter_id encounterid, group_concat(name separator ' | ') mental_health_referral_reason from obs o join concept_name cn on
+select o.encounter_id encounterid, group_concat(name order by o.obs_id separator ' | ') mental_health_referral_reason from obs o join concept_name cn on
 o.voided = 0 and cn.concept_id = o.value_coded and cn.voided = 0 and o.concept_id =
 @mental_health_referral_reason and cn.locale = "fr" and concept_name_type = "FULLY_SPECIFIED" group by o.encounter_id
 ) o on o.encounterid = tj9mhv.encounter_id

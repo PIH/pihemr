@@ -3,6 +3,44 @@
 
 set sql_safe_updates = 0;
 
+-- concept ids used below, looked up once
+set @rm_ciel_121011 = (select concept_id from report_mapping where source = 'CIEL' and code = '121011');
+set @rm_ciel_121375 = (select concept_id from report_mapping where source = 'CIEL' and code = '121375');
+set @rm_ciel_1295 = (select concept_id from report_mapping where source = 'CIEL' and code = '1295');
+set @rm_ciel_160912 = (select concept_id from report_mapping where source = 'CIEL' and code = '160912');
+set @rm_ciel_163080 = (select concept_id from report_mapping where source = 'CIEL' and code = '163080');
+set @rm_ciel_163081 = (select concept_id from report_mapping where source = 'CIEL' and code = '163081');
+set @rm_ciel_165253 = (select concept_id from report_mapping where source = 'CIEL' and code = '165253');
+set @rm_pih_10555 = (select concept_id from report_mapping where source = 'PIH' and code = '10555');
+set @rm_pih_11926 = (select concept_id from report_mapping where source = 'PIH' and code = '11926');
+set @rm_pih_11971 = (select concept_id from report_mapping where source = 'PIH' and code = '11971');
+set @rm_pih_11972 = (select concept_id from report_mapping where source = 'PIH' and code = '11972');
+set @rm_pih_11973 = (select concept_id from report_mapping where source = 'PIH' and code = '11973');
+set @rm_pih_11974 = (select concept_id from report_mapping where source = 'PIH' and code = '11974');
+set @rm_pih_3140 = (select concept_id from report_mapping where source = 'PIH' and code = '3140');
+set @rm_pih_3407 = (select concept_id from report_mapping where source = 'PIH' and code = '3407');
+set @rm_pih_7399 = (select concept_id from report_mapping where source = 'PIH' and code = '7399');
+set @rm_pih_asthma_classification = (select concept_id from report_mapping where source = 'PIH' and code = 'Asthma classification');
+set @rm_pih_chronic_disease_controlled_during_initial_visit = (select concept_id from report_mapping where source = 'PIH' and code = 'Chronic disease controlled during initial visit');
+set @rm_pih_copd_group_classification = (select concept_id from report_mapping where source = 'PIH' and code = 'COPD group classification');
+set @rm_pih_diagnosis = (select concept_id from report_mapping where source = 'PIH' and code = 'DIAGNOSIS');
+set @rm_pih_diagnosis_or_problem_non_coded = (select concept_id from report_mapping where source = 'PIH' and code = 'Diagnosis or problem, non-coded');
+set @rm_pih_fasting_for_blood_glucose_test = (select concept_id from report_mapping where source = 'PIH' and code = 'Fasting for blood glucose test');
+set @rm_pih_foot_care_classification = (select concept_id from report_mapping where source = 'PIH' and code = 'Foot care classification');
+set @rm_pih_inferior_vena_cava_findings = (select concept_id from report_mapping where source = 'PIH' and code = 'Inferior vena cava findings');
+set @rm_pih_known_chronic_disease_before_referral = (select concept_id from report_mapping where source = 'PIH' and code = 'Known chronic disease before referral');
+set @rm_pih_left_ventricle_systolic_function = (select concept_id from report_mapping where source = 'PIH' and code = 'Left ventricle systolic function');
+set @rm_pih_medication_orders = (select concept_id from report_mapping where source = 'PIH' and code = 'MEDICATION ORDERS');
+set @rm_pih_mitral_valve_findings = (select concept_id from report_mapping where source = 'PIH' and code = 'MITRAL VALVE FINDINGS');
+set @rm_pih_ncd_category = (select concept_id from report_mapping where source = 'PIH' and code = 'NCD category');
+set @rm_pih_nyha_class = (select concept_id from report_mapping where source = 'PIH' and code = 'NYHA CLASS');
+set @rm_pih_other = (select concept_id from report_mapping where source = 'PIH' and code = 'OTHER');
+set @rm_pih_patients_fluid_management = (select concept_id from report_mapping where source = 'PIH' and code = 'PATIENTS FLUID MANAGEMENT');
+set @rm_pih_pericardium_findings = (select concept_id from report_mapping where source = 'PIH' and code = 'PERICARDIUM FINDINGS');
+set @rm_pih_right_ventricle_dimension = (select concept_id from report_mapping where source = 'PIH' and code = 'Right ventricle dimension');
+set @rm_pih_serum_glucose = (select concept_id from report_mapping where source = 'PIH' and code = 'SERUM GLUCOSE');
+set @rm_pih_type_of_hypertension_diagnosis = (select concept_id from report_mapping where source = 'PIH' and code = 'Type of hypertension diagnosis');
+
 drop TEMPORARY TABLE IF EXISTS temp_obs_join;
 drop TEMPORARY TABLE IF EXISTS temp_ncd_section;
 
@@ -108,7 +146,7 @@ clinical_impression_summary text
 );
 
 insert into temp_ncd_section (patient_id, encounter_id, visit_id, encounter_location_id, encounter_type, encounter_datetime,visit_type)
-select e.patient_id, e.encounter_id, e.visit_id, e.location_id, group_concat(e.encounter_type), e.encounter_datetime, encounterName(e.encounter_type)
+select e.patient_id, min(e.encounter_id), e.visit_id, null, group_concat(e.encounter_type order by e.encounter_id), null, null
 from encounter e
 inner join visit v on e.visit_id = v.visit_id and v.voided = 0
 where e.voided = 0 and e.encounter_type
@@ -120,6 +158,13 @@ AND DATE(e.encounter_datetime) >=  date(@startDate)
 AND DATE(e.encounter_datetime) <=  date(@endDate)
 AND v.location_id = @location
 GROUP BY e.visit_id;
+
+-- encounter-level columns from the first NCD encounter of the visit
+update temp_ncd_section tns
+inner join encounter e on e.encounter_id = tns.encounter_id
+set tns.encounter_location_id = e.location_id,
+    tns.encounter_datetime = e.encounter_datetime,
+    tns.visit_type = encounterName(e.encounter_type);
 
 -- Most recent ZL EMR ID    
 update temp_ncd_section tns set tns.emr_id = patient_identifier(patient_id, metadata_uuid('org.openmrs.module.emrapi', 'emr.primaryIdentifierType'));    
@@ -134,7 +179,9 @@ update temp_ncd_section tns set tns.unknown_patient = unknown_patient(tns.patien
 
 update temp_ncd_section tns
 --  Most recent address
-left outer join (select person_id, state_province, city_village, address3, address1, address2 from person_address where voided = 0 order by date_created desc) pa on tns.patient_id = pa.person_id
+left outer join person_address pa on pa.person_id = tns.patient_id and pa.person_address_id =
+    (select pa2.person_address_id from person_address pa2 where pa2.person_id = tns.patient_id and pa2.voided = 0
+     order by pa2.date_created desc, pa2.person_address_id desc limit 1)
 set tns.department = pa.state_province,
 	tns.commune = pa.city_village,
 	tns.section = pa.address3,
@@ -153,7 +200,9 @@ set tns.provider_person_id = pv.person_id;
 
 update temp_ncd_section tns
 -- Provider
-inner join (select person_id, given_name, family_name from person_name where voided = 0 order by date_created desc) pn on tns.provider_person_id = pn.person_id
+inner join person_name pn on pn.person_id = tns.provider_person_id and pn.person_name_id =
+    (select n2.person_name_id from person_name n2 where n2.person_id = tns.provider_person_id and n2.voided = 0
+     order by n2.date_created desc, n2.person_name_id desc limit 1)
 set tns.provider = concat(pn.given_name, ' ', pn.family_name);
 
 update temp_ncd_section tns
@@ -191,36 +240,36 @@ set tns.encounter_location = el.name;
 -- re-introducing person_id so as not to re-rwite query
 update temp_ncd_section tns
 left join
-(select encounter_id, person_id, group_concat(name) names, comments from obs o, concept_name cn
+(select encounter_id, person_id, group_concat(name order by o.obs_id) names, comments from obs o straight_join concept_name cn
 where
 value_coded = cn.concept_id  and locale="en" and concept_name_type="FULLY_SPECIFIED" and cn.voided = 0 and
-o.concept_id = (select concept_id from report_mapping where source="PIH" and code = "NCD category") and o.voided = 0 group by encounter_id) ncd_information
+o.concept_id = @rm_pih_ncd_category and o.voided = 0 group by encounter_id) ncd_information
 on tns.encounter_id = ncd_information.encounter_id
 set tns.person_id = ncd_information.person_id,
     tns.disease_category = ncd_information.names;
     
 -- other disease categories
 update temp_ncd_section tns
-left join obs o on tns.encounter_id = o.encounter_id and voided = 0 and value_coded = (select concept_id from report_mapping where source="PIH" and code = "OTHER")
-and concept_id = (select concept_id from report_mapping where source="PIH" and code = "NCD category") 
+left join obs o on tns.encounter_id = o.encounter_id and voided = 0 and value_coded = @rm_pih_other
+and concept_id = @rm_pih_ncd_category 
 set tns.comments = o.comments;
 
 update temp_ncd_section tns
 left join
-(select name known_chronic, encounter_id from concept_name cn join obs o on cn.locale="en" and
+(select name known_chronic, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "Known chronic disease before referral")) before_referral on tns.encounter_id = before_referral.encounter_id
+o.concept_id = @rm_pih_known_chronic_disease_before_referral) before_referral on tns.encounter_id = before_referral.encounter_id
 left join
-(select name prior_chronic, encounter_id from concept_name cn join obs o on cn.locale="en" and
+(select name prior_chronic, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "Known chronic disease before referral")) prior_treatment on tns.encounter_id = prior_treatment.encounter_id
+o.concept_id = @rm_pih_known_chronic_disease_before_referral) prior_treatment on tns.encounter_id = prior_treatment.encounter_id
 left join
-(select name chronic_disease, encounter_id from concept_name cn join obs o on cn.locale="en" and
+(select name chronic_disease, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "Chronic disease controlled during initial visit"))
+o.concept_id = @rm_pih_chronic_disease_controlled_during_initial_visit)
 controlled on tns.encounter_id = controlled.encounter_id
 set tns.known_chronic_disease_before_referral = before_referral.known_chronic,
      tns.prior_treatment_for_chronic_disease = prior_treatment.prior_chronic,
@@ -228,16 +277,13 @@ set tns.known_chronic_disease_before_referral = before_referral.known_chronic,
 
 -- The data here comes from the ADDITIONAL VITAL SIGNS and HYPERTENSION
 update temp_ncd_section tns
-left join obs o on o.encounter_id = tns.encounter_id and o.voided = 0 and o.concept_id = (select concept_id from report_mapping where source = "CIEL" and code =
-'163080')
-left join obs o1 on o1.encounter_id = tns.encounter_id and o1.voided = 0 and o1.concept_id =
-(select concept_id from report_mapping where source = "CIEL" and code = '163081')
-left join (select group_concat(name) hypertension, encounter_id
-from concept_name cn join obs o on o.value_coded = cn.concept_id and concept_name_type="FULLY_SPECIFIED" and locale="en" and cn.voided = 0
-and o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "Type of hypertension diagnosis") group by encounter_id) o2 on
+left join obs o on o.encounter_id = tns.encounter_id and o.voided = 0 and o.concept_id = @rm_ciel_163080
+left join obs o1 on o1.encounter_id = tns.encounter_id and o1.voided = 0 and o1.concept_id = @rm_ciel_163081
+left join (select group_concat(name order by o.obs_id) hypertension, encounter_id
+from obs o straight_join concept_name cn on o.value_coded = cn.concept_id and concept_name_type="FULLY_SPECIFIED" and locale="en" and cn.voided = 0
+and o.concept_id = @rm_pih_type_of_hypertension_diagnosis group by encounter_id) o2 on
 o2.encounter_id = tns.encounter_id
-left join obs o3 on o3.encounter_id = tns.encounter_id and o3.voided = 0 and o3.concept_id =
-(select concept_id from report_mapping where source = "PIH" and code = '11971')
+left join obs o3 on o3.encounter_id = tns.encounter_id and o3.voided = 0 and o3.concept_id = @rm_pih_11971
 set tns.waist_circumference = o.value_numeric,
     tns.hip_size =  o1.value_numeric,
     tns.hypertension_stage = o2.hypertension,
@@ -245,19 +291,18 @@ set tns.waist_circumference = o.value_numeric,
 
 -- DIABETES
 update temp_ncd_section tns
-left join (select encounter_id, group_concat(name) diag, o.voided void from concept_name cn join obs o on
-cn.concept_id = value_coded and locale = "en" and concept_name_type = "FULLY_SPECIFIED"
-and value_coded in (select concept_id from report_mapping where (source = "CIEL" and code in ('142474', '142473' , '165207', '165208' , '1449', '138291'))
-or (source="PIH" and code = '12227')) and o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "DIAGNOSIS")
+left join (select encounter_id, group_concat(name order by o.obs_id) diag, o.voided void from (select distinct concept_id from report_mapping where (source = "CIEL" and code in ('142474', '142473' , '165207', '165208' , '1449', '138291'))
+or (source="PIH" and code = '12227')) dx straight_join obs o on o.value_coded = dx.concept_id straight_join concept_name cn on
+cn.concept_id = value_coded and locale = "en" and concept_name_type = "FULLY_SPECIFIED" and o.concept_id = @rm_pih_diagnosis
 and cn.voided = 0 and o.voided = 0 group by encounter_id) o3 on o3.encounter_id = tns.encounter_id and o3.void = 0
-left join obs o4 on o4.encounter_id = tns.encounter_id and o4.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "SERUM GLUCOSE") and o4.voided = 0
-left join obs o5 on o5.encounter_id = tns.encounter_id and o5.concept_id = (select concept_id from report_mapping where source = "CIEL" and code = "160912") and o5.voided = 0
-left join (select group_concat(name) foot_care, encounter_id
-from concept_name cn join obs o on o.value_coded = cn.concept_id and concept_name_type="FULLY_SPECIFIED" and locale="en" and cn.voided = 0
-and o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "Foot care classification") group by encounter_id)
+left join obs o4 on o4.encounter_id = tns.encounter_id and o4.concept_id = @rm_pih_serum_glucose and o4.voided = 0
+left join obs o5 on o5.encounter_id = tns.encounter_id and o5.concept_id = @rm_ciel_160912 and o5.voided = 0
+left join (select group_concat(name order by o.obs_id) foot_care, encounter_id
+from obs o straight_join concept_name cn on o.value_coded = cn.concept_id and concept_name_type="FULLY_SPECIFIED" and locale="en" and cn.voided = 0
+and o.concept_id = @rm_pih_foot_care_classification group by encounter_id)
 o6 on o6.encounter_id = tns.encounter_id
-left join obs o7 on o7.encounter_id = tns.encounter_id and o7.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "Fasting for blood glucose test") and o7.voided = 0
-left join obs o8 on o8.encounter_id = tns.encounter_id and o8.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "11974") and o8.voided = 0
+left join obs o7 on o7.encounter_id = tns.encounter_id and o7.concept_id = @rm_pih_fasting_for_blood_glucose_test and o7.voided = 0
+left join obs o8 on o8.encounter_id = tns.encounter_id and o8.concept_id = @rm_pih_11974 and o8.voided = 0
 set tns.diabetes_mellitus = o3.diag,
     tns.serum_glucose = o4.value_numeric,
     tns.fasting_blood_glucose_test = IF(o7.value_coded = 1, "Yes", "No"),
@@ -267,26 +312,22 @@ set tns.diabetes_mellitus = o3.diag,
 
 -- RESPIRATORY
 update temp_ncd_section tns
-left join (select encounter_id, group_concat(name) asthma_class from concept_name cn join obs o on cn.concept_id = value_coded
+left join (select encounter_id, group_concat(name order by o.obs_id) asthma_class from obs o straight_join concept_name cn on cn.concept_id = value_coded
 and concept_name_type = "FULLY_SPECIFIED" and locale = "en"
-and o.voided = 0 and o.concept_id = (select concept_id from report_mapping where
-source = "PIH" and code = "Asthma classification") group by encounter_id) o on tns.encounter_id = o.encounter_id
-left join obs o1 on tns.encounter_id = o1.encounter_id and value_coded =
-(select concept_id from report_mapping where source = "CIEL" and code = '121375')
-and concept_id = (select concept_id from report_mapping where source = "PIH" and code = "DIAGNOSIS")
+and o.voided = 0 and o.concept_id = @rm_pih_asthma_classification group by encounter_id) o on tns.encounter_id = o.encounter_id
+left join obs o1 on tns.encounter_id = o1.encounter_id and value_coded = @rm_ciel_121375
+and concept_id = @rm_pih_diagnosis
 and o1.voided = 0
 left join obs o2 on
-tns.encounter_id = o2.encounter_id and o2.value_coded =
-(select concept_id from report_mapping where source = "CIEL" and code = "121011")
-and o2.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "DIAGNOSIS")
+tns.encounter_id = o2.encounter_id and o2.value_coded = @rm_ciel_121011
+and o2.concept_id = @rm_pih_diagnosis
 and o2.voided = 0
 left join obs o3 on
-tns.encounter_id = o3.encounter_id and o3.value_coded =
-(select concept_id from report_mapping where source = "CIEL" and code = "1295")
-and o3.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "DIAGNOSIS")
+tns.encounter_id = o3.encounter_id and o3.value_coded = @rm_ciel_1295
+and o3.concept_id = @rm_pih_diagnosis
 and o3.voided = 0
 left join obs o4 on tns.encounter_id = o4.encounter_id and o4.voided = 0 and
-o4.concept_id = (select concept_id from report_mapping where source = "PIH" and code="COPD group classification")
+o4.concept_id = @rm_pih_copd_group_classification
 set tns.respiratory_diagnosis  = o.asthma_class,
      tns.probably_asthma = IF(o1.value_coded is not null, "Yes", "No"),
      tns.bronchiectasis = IF(o2.value_coded is not null, "Yes", "No"),
@@ -297,17 +338,14 @@ set tns.respiratory_diagnosis  = o.asthma_class,
 -- Comorbidities
 update temp_ncd_section tns
 left join
-(select group_concat(distinct(name)) commob, encounter_id from concept_name cn join obs o on
-cn.concept_id = value_coded and o.voided = 0 and concept_name_type = "FULLY_SPECIFIED" and locale = "en" and
-o.value_coded in (select concept_id from report_mapping
-where source = "CIEL" and code in ('121692', '1293', '119051')) group by encounter_id) o
+(select group_concat(distinct name order by name) commob, encounter_id from (select distinct concept_id from report_mapping
+where source = "CIEL" and code in ('121692', '1293', '119051')) dx straight_join obs o on o.value_coded = dx.concept_id straight_join concept_name cn on
+cn.concept_id = value_coded and o.voided = 0 and concept_name_type = "FULLY_SPECIFIED" and locale = "en" group by encounter_id) o
 on tns.encounter_id = o.encounter_id
 left join obs o1 on o1.voided = 0 and o1.encounter_id = tns.encounter_id and
-o1.concept_id =  (select concept_id from report_mapping
-where source = "PIH" and code = '7399')
+o1.concept_id = @rm_pih_7399
 left join obs o2 on o2.encounter_id = tns.encounter_id and
-o2.voided = 0 and o2.concept_id = (select concept_id from report_mapping
-where source = "PIH" and code = '11972')
+o2.voided = 0 and o2.concept_id = @rm_pih_11972
 set tns.commorbidities = o.commob,
     tns.inhaler_training = IF(o1.value_coded = 1, "Yes", "No"),
     tns.pulmonary_comment = o2.value_text
@@ -317,43 +355,37 @@ set tns.commorbidities = o.commob,
 update temp_ncd_section tns
 left join
 (
-select group_concat(name) heart_failure_category, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) heart_failure_category, encounter_id from (select distinct concept_id from report_mapping where (source = "CIEL" and code in ('5016', '134082', '130562', '5622')) or (source = "PIH" and
+code in ('3071', '12231', '4000'))) dx straight_join obs o on o.value_coded = dx.concept_id straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "DIAGNOSIS") and
-value_coded in
-(select concept_id from report_mapping where (source = "CIEL" and code in ('5016', '134082', '130562', '5622')) or (source = "PIH" and
-code in ('3071', '12231', '4000')))  group by encounter_id
+o.concept_id = @rm_pih_diagnosis  group by encounter_id
 ) category_of_heart_failure on category_of_heart_failure.encounter_id = tns.encounter_id
 left join
 (
-select group_concat(name) nyha_class, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) nyha_class, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "NYHA CLASS")
+o.concept_id = @rm_pih_nyha_class
 group by encounter_id) nyha_classes on nyha_classes.encounter_id = tns.encounter_id
 left join
 (
-select group_concat(name) fluid, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) fluid, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "PATIENTS FLUID MANAGEMENT")
+o.concept_id = @rm_pih_patients_fluid_management
 group by encounter_id) fluid_statuses on fluid_statuses.encounter_id = tns.encounter_id
 left join
 (
-select group_concat(name) cardiomyopathy, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) cardiomyopathy, encounter_id from (select distinct concept_id from report_mapping where source = "CIEL" and code in ('113918', '163712', '142317', '139529', '5016')) dx straight_join obs o on o.value_coded = dx.concept_id straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "DIAGNOSIS")
-and o.value_coded in
-(select concept_id from report_mapping where source = "CIEL" and code in ('113918', '163712', '142317', '139529', '5016'))
+o.concept_id = @rm_pih_diagnosis
 group by encounter_id) cardiomy on cardiomy.encounter_id = tns.encounter_id
 left join
-obs o on tns.encounter_id = o.encounter_id and o.voided = 0 and o.concept_id =
-(select concept_id from report_mapping where source = "PIH" and code = '11926')
+obs o on tns.encounter_id = o.encounter_id and o.voided = 0 and o.concept_id = @rm_pih_11926
 left join
-obs o1 on tns.encounter_id = o1.encounter_id and o1.voided = 0 and o1.concept_id =
-(select concept_id from report_mapping where source = "PIH" and code = '11973')
+obs o1 on tns.encounter_id = o1.encounter_id and o1.voided = 0 and o1.concept_id = @rm_pih_11973
 
 set tns.categories_of_heart_failure = category_of_heart_failure.heart_failure_category,
      tns.nyha_class = nyha_classes.nyha_class,
@@ -367,50 +399,49 @@ set tns.categories_of_heart_failure = category_of_heart_failure.heart_failure_ca
 update temp_ncd_section tns
 left join
 (
-select group_concat(name) systolic_fxn, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) systolic_fxn, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "Left ventricle systolic function")
+o.concept_id = @rm_pih_left_ventricle_systolic_function
 group by encounter_id) left_systolic on left_systolic.encounter_id = tns.encounter_id
 left join
 (
-select group_concat(name) ventricle_dim, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) ventricle_dim, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "Right ventricle dimension")
+o.concept_id = @rm_pih_right_ventricle_dimension
 group by encounter_id) right_ventricle on right_ventricle.encounter_id = tns.encounter_id
 left join
 (
-select group_concat(name) valve_findings, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) valve_findings, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "MITRAL VALVE FINDINGS")
+o.concept_id = @rm_pih_mitral_valve_findings
 group by encounter_id) valve_finds on valve_finds.encounter_id = tns.encounter_id
 left join
 (
-select group_concat(name) pericardium_findings, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) pericardium_findings, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "PERICARDIUM FINDINGS")
+o.concept_id = @rm_pih_pericardium_findings
 group by encounter_id) pericardium_finds on pericardium_finds.encounter_id = tns.encounter_id
 left join
 (
-select group_concat(name) cava_findings, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) cava_findings, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "Inferior vena cava findings")
+o.concept_id = @rm_pih_inferior_vena_cava_findings
 group by encounter_id) inferior_vena on tns.encounter_id = inferior_vena.encounter_id
 left join
 (
-select group_concat(name) quality, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) quality, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "CIEL" and code = "165253")
+o.concept_id = @rm_ciel_165253
 group by encounter_id
 ) quality_findings on quality_findings.encounter_id = tns.encounter_id
 left join
-obs o on tns.encounter_id = o.encounter_id and o.voided = 0 and o.concept_id =
-(select concept_id from report_mapping where source = "PIH" and code = '3407')
+obs o on tns.encounter_id = o.encounter_id and o.voided = 0 and o.concept_id = @rm_pih_3407
 set tns.left_ventricle_systolic_function = left_systolic.systolic_fxn,
 	tns.right_ventricle_dimension = right_ventricle.ventricle_dim,
 	tns.mitral_valve_finding =  valve_finds.valve_findings,
@@ -423,16 +454,14 @@ set tns.left_ventricle_systolic_function = left_systolic.systolic_fxn,
 update temp_ncd_section tns
 left join
 (
-select group_concat(name) other_disease, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) other_disease, encounter_id from (select distinct concept_id from report_mapping where (source = "CIEL" and code in ('119624', '5622', '113504', '148203', '117441', '115115'))
+or (source = "PIH" and code = '3181')) dx straight_join obs o on o.value_coded = dx.concept_id straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "DIAGNOSIS")
-and o.value_coded in
-(select concept_id from report_mapping where (source = "CIEL" and code in ('119624', '5622', '113504', '148203', '117441', '115115'))
-or (source = "PIH" and code = '3181'))
+o.concept_id = @rm_pih_diagnosis
 group by encounter_id) other_category on other_category.encounter_id = tns.encounter_id
 left join obs o on o.encounter_id = tns.encounter_id and o.voided = 0 and o.concept_id
-= (select concept_id from report_mapping where source = "PIH" and code = "Diagnosis or problem, non-coded")
+= @rm_pih_diagnosis_or_problem_non_coded
 set tns.other_disease_category = other_category.other_disease,
     tns.other_non_coded_diagnosis = o.value_text
 ;
@@ -441,10 +470,10 @@ set tns.other_disease_category = other_category.other_disease,
 update temp_ncd_section tns
 left join
 (
-select group_concat(name) medicine, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) medicine, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "10555")
+o.concept_id = @rm_pih_10555
 group by encounter_id) medicine_past_two_days on tns.encounter_id = medicine_past_two_days.encounter_id
 set tns.medicine_past_two_days = medicine_past_two_days.medicine;
 
@@ -452,10 +481,10 @@ set tns.medicine_past_two_days = medicine_past_two_days.medicine;
 update temp_ncd_section tns
 left join
 (
-select group_concat(name) adherence, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) adherence, encounter_id from obs o straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "3140")
+o.concept_id = @rm_pih_3140
 group by encounter_id) adherence_info on tns.encounter_id = adherence_info.encounter_id
 set tns.reason_poor_compliance = adherence_info.adherence;
 
@@ -463,14 +492,12 @@ set tns.reason_poor_compliance = adherence_info.adherence;
 update temp_ncd_section tns
 left join
 (
-select group_concat(name) medicine, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) medicine, encounter_id from (select distinct concept_id from report_mapping where (source = "CIEL" and code in
+('71617', '71138', '73602', '75634', '77676', '79766', '82734', '83936'))
+or (source = "PIH" and code in ('3186', '3185', '3182', '99', '1243', '3428', '3183', '251', '250', '4061', '3190'))) dx straight_join obs o on o.value_coded = dx.concept_id straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "MEDICATION ORDERS")
-and o.value_coded in
-(select concept_id from report_mapping where (source = "CIEL" and code in
-('71617', '71138', '73602', '75634', '77676', '79766', '82734', '83936'))
-or (source = "PIH" and code in ('3186', '3185', '3182', '99', '1243', '3428', '3183', '251', '250', '4061', '3190')))
+o.concept_id = @rm_pih_medication_orders
 group by encounter_id)cardiovascular on cardiovascular.encounter_id = tns.encounter_id
 set tns.cardiovascular_medication = cardiovascular.medicine;
 
@@ -478,14 +505,12 @@ set tns.cardiovascular_medication = cardiovascular.medicine;
 update temp_ncd_section tns
 left join
 (
-select group_concat(name) medicine, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) medicine, encounter_id from (select distinct concept_id from report_mapping where (source = "CIEL" and code in
+('78200', '80092'))
+or (source = "PIH" and code in ('1240', '798'))) dx straight_join obs o on o.value_coded = dx.concept_id straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "MEDICATION ORDERS")
-and o.value_coded in
-(select concept_id from report_mapping where (source = "CIEL" and code in
-('78200', '80092'))
-or (source = "PIH" and code in ('1240', '798')))
+o.concept_id = @rm_pih_medication_orders
 group by encounter_id) respiratory on respiratory.encounter_id = tns.encounter_id
 set  tns.respiratory_medication = respiratory.medicine;
 
@@ -493,14 +518,12 @@ set  tns.respiratory_medication = respiratory.medicine;
 update temp_ncd_section tns
 left join
 (
-select group_concat(name) medicine, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) medicine, encounter_id from (select distinct concept_id from report_mapping where (source = "CIEL" and code in
+('78082', '78068', '79652'))
+or (source = "PIH" and code in ('4046', '6746', '765'))) dx straight_join obs o on o.value_coded = dx.concept_id straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "MEDICATION ORDERS")
-and o.value_coded in
-(select concept_id from report_mapping where (source = "CIEL" and code in
-('78082', '78068', '79652'))
-or (source = "PIH" and code in ('4046', '6746', '765')))
+o.concept_id = @rm_pih_medication_orders
 group by encounter_id) endocrine on endocrine.encounter_id = tns.encounter_id
 set     tns.endocrine_medication = endocrine.medicine;
 
@@ -508,14 +531,12 @@ set     tns.endocrine_medication = endocrine.medicine;
 update temp_ncd_section tns
 left join
 (
-select group_concat(name) medicine, encounter_id from concept_name cn join obs o on cn.locale="en" and
+select group_concat(name order by o.obs_id) medicine, encounter_id from (select distinct concept_id from report_mapping where (source = "CIEL" and code in
+('75018', '81730'))
+or (source = "PIH" and code in ('4034', '2293', '960', '95', '1244', '4057', '923'))) dx straight_join obs o on o.value_coded = dx.concept_id straight_join concept_name cn on cn.locale="en" and
 concept_name_type="FULLY_SPECIFIED" and cn.voided=0 and o.voided = 0 and
 cn.concept_id = o.value_coded and
-o.concept_id = (select concept_id from report_mapping where source = "PIH" and code = "MEDICATION ORDERS")
-and o.value_coded in
-(select concept_id from report_mapping where (source = "CIEL" and code in
-('75018', '81730'))
-or (source = "PIH" and code in ('4034', '2293', '960', '95', '1244', '4057', '923')))
+o.concept_id = @rm_pih_medication_orders
 group by encounter_id) other_meds on other_meds.encounter_id = tns.encounter_id
 set tns.other_medication = other_meds.medicine;
 
@@ -575,12 +596,12 @@ select
   provider,
   Weight_kg,
   Height_cm,
-  ROUND(Weight_kg/((Height_cm/100)*(Height_cm/100)),1) "BMI",
+  CAST(ROUND(Weight_kg/((Height_cm/100)*(Height_cm/100)),1) AS DECIMAL(10,1)) "BMI",
   Systolic_BP,
   Diastolic_BP,
   waist_circumference,
   hip_size,
-  ROUND(waist_circumference/hip_size,2) "Waist_Hip_Ratio",
+  CAST(ROUND(waist_circumference/hip_size,2) AS DECIMAL(10,2)) "Waist_Hip_Ratio",
   disease_category,
   comments other_disease_category,
   hypertension_stage,

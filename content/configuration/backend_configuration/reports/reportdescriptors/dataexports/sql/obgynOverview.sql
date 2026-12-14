@@ -279,7 +279,7 @@ set other_specific_history = o.value_text;
 -- family history
 update temp_obgyn t
 set family_history_asthma =
-(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale))
+(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale) order by fh_group.obs_id)
 from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encounter_id
     and fh_group.concept_id = concept_from_mapping('CIEL','160592')
     and fh_group.value_coded = concept_from_mapping('PIH', '5')
@@ -288,7 +288,7 @@ from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encoun
 
 update temp_obgyn t
 set family_history_heart_disease =
-(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale))
+(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale) order by fh_group.obs_id)
 from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encounter_id
      and fh_group.concept_id = concept_from_mapping('CIEL','160592')
     and fh_group.value_coded = concept_from_mapping('PIH', '3305')
@@ -297,7 +297,7 @@ from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encoun
 
 update temp_obgyn t
 set family_history_diabetes =
-(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale))
+(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale) order by fh_group.obs_id)
 from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encounter_id
     and fh_group.concept_id = concept_from_mapping('CIEL','160592')
     and fh_group.value_coded = concept_from_mapping('PIH', '3720')
@@ -306,7 +306,7 @@ from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encoun
 
 update temp_obgyn t
 set family_history_epilepsy =
-(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale))
+(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale) order by fh_group.obs_id)
 from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encounter_id
     and fh_group.concept_id = concept_from_mapping('CIEL','160592')
     and fh_group.value_coded = concept_from_mapping('PIH', '155')
@@ -315,7 +315,7 @@ from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encoun
 
 update temp_obgyn t
 set family_history_hemoglobinopathy =
-(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale))
+(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale) order by fh_group.obs_id)
 from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encounter_id
     and fh_group.concept_id = concept_from_mapping('CIEL','160592')
     and fh_group.value_coded = concept_from_mapping('CIEL', '117635')
@@ -324,7 +324,7 @@ from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encoun
 
 update temp_obgyn t
 set family_history_hypertension =
-(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale))
+(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale) order by fh_group.obs_id)
 from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encounter_id
     and fh_group.concept_id = concept_from_mapping('CIEL','160592')
     and fh_group.value_coded = concept_from_mapping('PIH', '903')
@@ -333,7 +333,7 @@ from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encoun
 
 update temp_obgyn t
 set family_history_tuberculosis =
-(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale),'|')
+(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale),'|' order by fh_group.obs_id)
 from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encounter_id
     and fh_group.concept_id = concept_from_mapping('CIEL','160592')
     and fh_group.value_coded = concept_from_mapping('PIH', '58')
@@ -342,7 +342,7 @@ from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encoun
 
 update temp_obgyn t
 set family_history_cancer =
-(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale))
+(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale) order by fh_group.obs_id)
 from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encounter_id
     and fh_group.concept_id = concept_from_mapping('CIEL','160592')
     and fh_group.value_coded = concept_from_mapping('CIEL', '116030')
@@ -351,7 +351,7 @@ from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encoun
 
 update temp_obgyn t
 set family_history_other =
-(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale))
+(select group_concat( obs_from_group_id_value_coded_list(fh_group.obs_group_id,'PIH','2172',@locale) order by fh_group.obs_id)
 from obs fh_group where fh_group.voided = 0 and fh_group.encounter_id = t.encounter_id
     and fh_group.concept_id = concept_from_mapping('CIEL','160592')
     and fh_group.value_coded = concept_from_mapping('PIH', '6408')

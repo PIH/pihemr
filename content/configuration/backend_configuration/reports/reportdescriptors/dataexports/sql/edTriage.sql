@@ -330,7 +330,7 @@ set t.Wait_Minutes = round(o.value_numeric/60,0);
 set @emergency_treatment = concept_from_mapping('PIH','Emergency treatment');
 update temp_ED_Triage t
 inner join 
-  (select o.encounter_id, group_concat(concept_name(o.value_coded,@locale) separator ',') "treatments"
+  (select o.encounter_id, group_concat(concept_name(o.value_coded,@locale) order by o.obs_id separator ',') "treatments"
    from obs o
    where o.voided =0
    and o.concept_id =@emergency_treatment
