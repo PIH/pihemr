@@ -1431,4 +1431,18 @@
         <sqlFile endDelimiter=";" path="sql/retire_duplicate_pinaverium_concept.sql" relativeToChangelogFile="true" stripComments="true" />
     </changeSet>
 
+    <changeSet id="20261214-delete-cyclic-set-mappings" author="ball">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">
+                select count(*) from concept_set where uuid = 'f57d78bb-e402-406e-81ed-5135c0901a94';
+            </sqlCheck>
+        </preConditions>
+        <comment>
+            LSO-301 - Delete CONCEPT-SET from cyclic Lesotho biochemistry set (PIH:21794)
+        </comment>
+        <sql>
+            delete from concept_set where uuid = 'f57d78bb-e402-406e-81ed-5135c0901a94';
+        </sql>
+    </changeSet>
+
 </databaseChangeLog>
