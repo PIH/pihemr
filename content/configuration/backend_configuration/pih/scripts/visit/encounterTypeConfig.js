@@ -537,7 +537,7 @@ angular.module("encounterTypeConfig", [])
             type: "encounter-section",
             id: "section-before-patient-leaves",
             label: "pihcore.ssc.beforePatientLeaves.title",
-            icon: "fas fa-fw fa-door-open",
+            icon: "fas fa-fw fa-arrow-circle-right",
             shortTemplate: "templates/sections/defaultSectionShort.page",
             longTemplate: "templates/sections/viewSectionWithHtmlFormLong.page",
             templateModelUrl: "/htmlformentryui/htmlform/viewEncounterWithHtmlForm/getAsHtml.action?encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-before-patient-leaves.xml"),
