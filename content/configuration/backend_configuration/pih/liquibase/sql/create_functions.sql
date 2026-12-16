@@ -391,7 +391,8 @@ BEGIN
     DECLARE  unknownPatient VARCHAR(50);
 
 	select person_id into unknownPatient from person_attribute where person_attribute_type_id = (select person_attribute_type_id from
-person_attribute_type where name = 'Unknown patient') and voided = 0 and person_id = _patient_id;
+person_attribute_type where name = 'Unknown patient') and voided = 0 and person_id = _patient_id
+order by person_attribute_id limit 1;
 
     RETURN unknownPatient;
 
@@ -1020,7 +1021,8 @@ CREATE FUNCTION relation_type(
 BEGIN
     DECLARE relationshipID INT;
 
-	SELECT relationship_type_id INTO relationshipID FROM relationship_type WHERE retired = 0 AND a_is_to_b = _name;
+	SELECT relationship_type_id INTO relationshipID FROM relationship_type WHERE retired = 0 AND a_is_to_b = _name
+	ORDER BY relationship_type_id LIMIT 1;
 
     RETURN relationshipID;
 END
@@ -1516,7 +1518,9 @@ BEGIN
     from        obs o
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
-      and       o.concept_id = concept_from_mapping(_source, _term);
+      and       o.concept_id = concept_from_mapping(_source, _term)
+    order by    o.obs_id desc
+    limit 1;
 
     RETURN ret;
 
@@ -1618,7 +1622,7 @@ BEGIN
 
     DECLARE ret varchar(255);
 
-    select      concept_name(o.value_coded,@locale) into ret
+    select      concept_name(o.value_coded,_locale) into ret
     from        obs o
     where       o.obs_id = _obs_id;
 
@@ -1926,7 +1930,9 @@ BEGIN
     from        obs o
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
-      and       o.concept_id = concept_from_mapping(_source, _term);
+      and       o.concept_id = concept_from_mapping(_source, _term)
+    order by    o.obs_id desc
+    limit 1;
 
     RETURN ret;
 
@@ -1951,7 +1957,9 @@ BEGIN
     from        obs o
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
-      and       o.concept_id = concept_from_mapping(_source, _term);
+      and       o.concept_id = concept_from_mapping(_source, _term)
+    order by    o.obs_id desc
+    limit 1;
 
     RETURN ret;
 
@@ -2084,6 +2092,8 @@ BEGIN
   from drug
   where retired = 0
   and (name = _name_or_uuid or uuid = _name_or_uuid)
+  order by drug_id
+  limit 1
   ;
 
   RETURN drug_id_out;
@@ -2562,7 +2572,7 @@ BEGIN
     where       enc.voided = 0
     and         enc.patient_id = _patientId
     and         enc.visit_id = _visitId
-    and         enc.form_id = _formId or _formId is null
+    and         (enc.form_id = _formId or _formId is null)
     and         find_in_set(et.name, _encounterTypes)
     and         (_beginDate is null or enc.encounter_datetime >= _beginDate)
     order by    enc.encounter_datetime desc, enc.encounter_id desc
@@ -3538,7 +3548,9 @@ BEGIN
     from        temp_obs o
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
-      and       o.concept_id = concept_from_mapping(_source, _term);
+      and       o.concept_id = concept_from_mapping(_source, _term)
+    order by    o.obs_id desc
+    limit 1;
 
     RETURN ret;
 
@@ -3561,7 +3573,9 @@ BEGIN
     from        temp_obs o
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
-      and       o.concept_id = concept_from_mapping(_source, _term);
+      and       o.concept_id = concept_from_mapping(_source, _term)
+    order by    o.obs_id desc
+    limit 1;
 
     RETURN ret;
 
@@ -3584,7 +3598,9 @@ BEGIN
     from        temp_obs o
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
-      and       o.concept_id = concept_from_mapping(_source, _term);
+      and       o.concept_id = concept_from_mapping(_source, _term)
+    order by    o.obs_id desc
+    limit 1;
 
     RETURN ret;
 
@@ -3681,7 +3697,7 @@ BEGIN
 
     DECLARE ret varchar(255);
 
-    select      concept_name(o.value_coded,@locale) into ret
+    select      concept_name(o.value_coded,_locale) into ret
     from        temp_obs o
     where       o.obs_id = _obs_id;
 
@@ -3914,7 +3930,9 @@ BEGIN
     from        temp_obs o
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
-      and       o.concept_id = concept_from_mapping(_source, _term);
+      and       o.concept_id = concept_from_mapping(_source, _term)
+    order by    o.obs_id desc
+    limit 1;
 
     RETURN ret;
 
@@ -4645,6 +4663,7 @@ BEGIN
     where       o.voided = 0
       and       o.obs_group_id= _obsGroupId
       and       o.concept_id = concept_from_mapping(_source, _term)
+    order by    o.obs_id desc
     limit 1;
 
     RETURN ret;
