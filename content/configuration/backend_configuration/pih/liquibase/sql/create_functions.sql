@@ -105,7 +105,7 @@ BEGIN
     select      concat(given_name, ' ', family_name) into personName
     from        person_name pn
     inner join users u on u.person_id  = pn.person_id and u.user_id = _user_id
-    where       voided = 0
+    where       pn.voided = 0
     order by    pn.preferred desc, pn.date_created desc, pn.person_name_id desc
     limit       1;
 
@@ -831,10 +831,10 @@ DROP FUNCTION IF EXISTS encounter_creator_name;
 CREATE FUNCTION encounter_creator_name (
     _encounter_id int
 )
-    RETURNS VARCHAR(100)
+    RETURNS TEXT
     DETERMINISTIC
 BEGIN
-    DECLARE creator VARCHAR(100);
+    DECLARE creator TEXT;
 
     select person_name_of_user(e.creator) into creator
     from encounter e
@@ -1769,13 +1769,13 @@ BEGIN
   DECLARE ret boolean;
 
 
-select if(obs_id is null,0,1) into ret
+select exists(select 1
 from obs o where o.voided =0 
 	and o.person_id = _patient_id
 	and o.concept_id = concept_from_mapping(_source_question,_term_question)
 	and o.value_coded  = concept_from_mapping(_source_answer,_term_answer)
 	and (o.obs_datetime >= _begin_datetime or _begin_datetime is null)
-	limit 1;
+	) into ret;
 
     RETURN ret;
 
@@ -2276,7 +2276,7 @@ BEGIN
    where  crt.retired = 0
     and crs.name = 'ICD-10-WHO'
     and crm.concept_id = _concept_id
-    order by if(cmt.uuid = '35543629-7d8c-11e1-909d-c80aa9edcf4e',0,1) asc, crt.code  -- always sort "SAME AS" mappings first
+    order by if(cmt.uuid = '35543629-7d8c-11e1-909d-c80aa9edcf4e',0,1) asc, crt.code asc, crt.concept_reference_term_id asc  -- always sort "SAME AS" mappings first
     limit 1;
 
     RETURN mapping;
@@ -2348,8 +2348,9 @@ BEGIN
 
   select name into drug_name_out
   from drug
-  where (drug_id = _id_or_uuid or uuid = _id_or_uuid)
-  ;
+  where (_id_or_uuid regexp '^[0-9]+$' and drug_id = _id_or_uuid) or uuid = _id_or_uuid
+  order by drug_id
+  limit 1;
 
   RETURN drug_name_out;
 
@@ -3790,13 +3791,13 @@ BEGIN
   DECLARE ret boolean;
 
 
-select if(obs_id is null,0,1) into ret
+select exists(select 1
 from temp_obs o where o.voided =0 
 	and o.person_id = _patient_id
 	and o.concept_id = concept_from_mapping(_source_question,_term_question)
 	and o.value_coded  = concept_from_mapping(_source_answer,_term_answer)
 	and (o.obs_datetime >= _begin_datetime or _begin_datetime is null)
-	limit 1;
+	) into ret;
 
     RETURN ret;
 
@@ -3986,12 +3987,12 @@ END
 DROP FUNCTION IF EXISTS first_value_numeric_from_temp;
 #
 CREATE FUNCTION first_value_numeric_from_temp(_patient_id int(11), _source varchar(50), _term varchar(255))
-    RETURNS int
+    RETURNS double
     DETERMINISTIC
 
 BEGIN
 
-    DECLARE ret int(11);
+    DECLARE ret double;
 
     select      o.value_numeric into ret
     from        temp_obs o
@@ -4010,12 +4011,12 @@ END
 DROP FUNCTION IF EXISTS last_value_numeric_from_temp;
 #
 CREATE FUNCTION last_value_numeric_from_temp(_patient_id int(11), _source varchar(50), _term varchar(255))
-    RETURNS int
+    RETURNS double
     DETERMINISTIC
 
 BEGIN
 
-    DECLARE ret int(11);
+    DECLARE ret double;
 
     select      o.value_numeric into ret
     from        temp_obs o
@@ -4803,13 +4804,13 @@ CREATE FUNCTION answerEverExists_from_temp_using_concept_id(_patient_id int(11),
     DETERMINISTIC
 BEGIN
   DECLARE ret boolean;
-select if(obs_id is null,0,1) into ret
+select exists(select 1
 from temp_obs o where o.voided =0
 	and o.person_id = _patient_id
 	and o.concept_id = _question_concept_id
 	and o.value_coded  = _answer_concept_id
 	and (o.obs_datetime >= _begin_datetime or _begin_datetime is null)
-	limit 1;
+	) into ret;
     RETURN ret;
 END
 #
