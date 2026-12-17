@@ -512,6 +512,38 @@ angular.module("encounterTypeConfig", [])
             editUrl: "/htmlformentryui/htmlform/editHtmlFormWithStandardUi.page?patientId={{visit.patient.uuid}}&visitId={{visit.uuid}}&encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-postnatal-followup.xml") + "&returnUrl={{returnUrl}}&breadcrumbOverride={{breadcrumbOverride}}"
         }
 
+        // Surgical Safety Checklist (SL-1498) sections
+        var sscBeforeInduction = {
+            type: "encounter-section",
+            id: "section-before-induction",
+            label: "pihcore.ssc.beforeInduction.title",
+            icon: "fas fa-fw fa-syringe",
+            shortTemplate: "templates/sections/defaultSectionShort.page",
+            longTemplate: "templates/sections/viewSectionWithHtmlFormLong.page",
+            templateModelUrl: "/htmlformentryui/htmlform/viewEncounterWithHtmlForm/getAsHtml.action?encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-before-induction.xml"),
+            editUrl: "/htmlformentryui/htmlform/editHtmlFormWithStandardUi.page?patientId={{visit.patient.uuid}}&visitId={{visit.uuid}}&encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-before-induction.xml") + "&returnUrl={{returnUrl}}&breadcrumbOverride={{breadcrumbOverride}}"
+        }
+        var sscBeforeSkinIncision = {
+            type: "encounter-section",
+            id: "section-before-skin-incision",
+            label: "pihcore.ssc.beforeSkinIncision.title",
+            icon: "fas fa-fw fa-cut",
+            shortTemplate: "templates/sections/defaultSectionShort.page",
+            longTemplate: "templates/sections/viewSectionWithHtmlFormLong.page",
+            templateModelUrl: "/htmlformentryui/htmlform/viewEncounterWithHtmlForm/getAsHtml.action?encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-before-skin-incision.xml"),
+            editUrl: "/htmlformentryui/htmlform/editHtmlFormWithStandardUi.page?patientId={{visit.patient.uuid}}&visitId={{visit.uuid}}&encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-before-skin-incision.xml") + "&returnUrl={{returnUrl}}&breadcrumbOverride={{breadcrumbOverride}}"
+        }
+        var sscBeforePatientLeaves = {
+            type: "encounter-section",
+            id: "section-before-patient-leaves",
+            label: "pihcore.ssc.beforePatientLeaves.title",
+            icon: "fas fa-fw fa-arrow-circle-right",
+            shortTemplate: "templates/sections/defaultSectionShort.page",
+            longTemplate: "templates/sections/viewSectionWithHtmlFormLong.page",
+            templateModelUrl: "/htmlformentryui/htmlform/viewEncounterWithHtmlForm/getAsHtml.action?encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-before-patient-leaves.xml"),
+            editUrl: "/htmlformentryui/htmlform/editHtmlFormWithStandardUi.page?patientId={{visit.patient.uuid}}&visitId={{visit.uuid}}&encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-before-patient-leaves.xml") + "&returnUrl={{returnUrl}}&breadcrumbOverride={{breadcrumbOverride}}"
+        }
+
         var delivery = {
             type: "encounter-section",
             id: "pihcore-delivery",
@@ -2688,6 +2720,23 @@ angular.module("encounterTypeConfig", [])
             icon: "fas fa-fw fa-clipboard-check",
             editUrl: hfeStandardEditUrl,
             showOnVisitList: true
+        };
+
+        // sierraLeoneSurgicalSafetyChecklist (SL-1498)
+        encounterTypes["f97d386f-ef9d-469f-a451-c8a7604c7bd9"] = {
+            DEFAULT: {
+                defaultState: "short",
+                shortTemplate: "templates/encounters/defaultEncounterShort.page",
+                longTemplate: "templates/encounters/defaultEncounterShort.page",
+                icon: "fas fa-fw fa-clipboard-check",
+                editUrl: hfeStandardEditUrl,
+                showOnVisitList: true,
+                sections: [
+                    sscBeforeInduction,
+                    sscBeforeSkinIncision,
+                    sscBeforePatientLeaves
+                ]
+            }
         };
 
         // sierraLeoneMaternalDeath
