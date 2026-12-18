@@ -613,7 +613,7 @@ BEGIN
 
 	DECLARE locRegistered varchar(255);
 
-select location_name(location_id) into locRegistered from encounter 
+select location_name(location_id) into locRegistered from encounter ignore index (encounter_type_id) -- 5.6 otherwise intersects with every registration encounter and sorts
 where patient_id = _patient_id
 and encounter_type = (select encounter_type_id from encounter_type et where uuid = '873f968a-73a8-4f9c-ac78-9f4778b751b6')
 and voided = 0
@@ -639,7 +639,7 @@ CREATE FUNCTION registration_date(
 BEGIN
     DECLARE return_date datetime;
 
-select encounter_datetime into return_date from encounter 
+select encounter_datetime into return_date from encounter ignore index (encounter_type_id) -- 5.6 otherwise intersects with every registration encounter and sorts
 where patient_id = _patient_id
 and encounter_type = (select encounter_type_id from encounter_type et where uuid = '873f968a-73a8-4f9c-ac78-9f4778b751b6')
 and voided = 0
@@ -665,7 +665,7 @@ CREATE FUNCTION registration_encounter_id(
 BEGIN
     DECLARE ret INT;
 
-select encounter_id into ret from encounter
+select encounter_id into ret from encounter ignore index (encounter_type_id) -- 5.6 otherwise intersects with every registration encounter and sorts
 where patient_id = _patient_id
   and encounter_type = (select encounter_type_id from encounter_type et where uuid = '873f968a-73a8-4f9c-ac78-9f4778b751b6')
   and voided = 0
