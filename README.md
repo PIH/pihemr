@@ -23,7 +23,7 @@ Country-specific config repos provide their own `content` and `distro` modules t
 
 The OpenMRS SDK's `build-distro` goal assembles the `content/`, `distro/`, and any country-specific modules into a runnable distribution. See [`content/README.md`](content/README.md) and [`distro/README.md`](distro/README.md) for details on how each module works.
 
-As part of our build, the latest configuration artifacts for each country are deployed to [sonatype](https://s01.oss.sonatype.org/#nexus-search;quick~org.pih.openmrs).
+As part of our build, the latest configuration artifacts for each country are deployed to the OpenMRS JFrog: snapshots to [`modules-pih-snapshots`](https://openmrs.jfrog.io/artifactory/modules-pih-snapshots/org/pih/openmrs/), releases to [`modules-pih`](https://openmrs.jfrog.io/artifactory/modules-pih/org/pih/openmrs/).
 
 Release instructions can be found 
 [in Confluence](https://pihemr.atlassian.net/wiki/spaces/PIHEMR/pages/482705471/Release+instructions+for+PIH+EMR+Distro).
