@@ -60,7 +60,7 @@ on:
         required: false
         default: ""
       version:
-        description: "Version to use (e.g. 1.8.43). Blank = the latest release, or the next number when releasing."
+        description: "Version to use (e.g. 1.8.43). Blank = the latest release, or the next number when releasing. If pihemr already has that version, the run does nothing."
         required: false
         default: ""
       skip_release_check:
@@ -74,7 +74,7 @@ on:
         required: false
         default: false
       dry_run:
-        description: "Dry run, for testing this workflow: do everything except open the PR (not with releasing)"
+        description: "Dry run, for testing this workflow: do everything except open the PR (not with releasing). Also set Version to one older than pihemr's, e.g. the previous release; blank does nothing."
         type: boolean
         required: false
         default: false
@@ -236,6 +236,7 @@ jobs:
         env:
           OCL_TOKEN: ${{ secrets.OCL_API_TOKEN }}
           REQUESTED_VERSION: ${{ needs.release.outputs.version || inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
           auth="Authorization: Token ${OCL_TOKEN}"
@@ -289,6 +290,9 @@ jobs:
           done
           if [ "$current_version" = "$version" ]; then
             echo "::notice::The repository already has version $version. Nothing to do."
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "::warning::This dry run tested nothing: pihemr already has $version. Run it again with Version set to an older release (e.g. the previous one)."
+            fi
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
