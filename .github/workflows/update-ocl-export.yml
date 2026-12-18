@@ -39,8 +39,7 @@ name: Update OCL export
 #
 # To test changes to this workflow or to the release check: run it from your branch with "Dry run"
 # ticked (does everything except open the PR; can't be combined with releasing), a "Version" older than
-# the one in the repo (otherwise there's nothing to do), and "claude-plugins branch" set to the
-# PIH/claude-plugins branch whose scripts to use.
+# the one in the repo (otherwise there's nothing to do).
 #
 # Could also run on a schedule (e.g. daily) to open a PR whenever a new version
 # is released in OCL, by adding:
@@ -78,10 +77,6 @@ on:
         type: boolean
         required: false
         default: false
-      plugins_ref:
-        description: "claude-plugins branch to take the release check scripts from (for testing; normally main)"
-        required: false
-        default: "main"
 
 permissions:
   contents: write
@@ -98,8 +93,8 @@ jobs:
     environment: ocl-release
     env:
       OCL_API: https://api.openconceptlab.org/orgs/PIH/sources/PIH
-      CHECK_URL: https://raw.githubusercontent.com/PIH/claude-plugins/${{ inputs.plugins_ref || 'main' }}/plugins/ocl/skills/ocl-search/scripts/ocl_release_check.py
-      NAME_INDEX_SCRIPT_URL: https://raw.githubusercontent.com/PIH/claude-plugins/${{ inputs.plugins_ref || 'main' }}/plugins/ocl/skills/ocl-search/scripts/ocl_name_index.py
+      CHECK_URL: https://raw.githubusercontent.com/PIH/claude-plugins/main/plugins/ocl/skills/ocl-search/scripts/ocl_release_check.py
+      NAME_INDEX_SCRIPT_URL: https://raw.githubusercontent.com/PIH/claude-plugins/main/plugins/ocl/skills/ocl-search/scripts/ocl_name_index.py
       NAME_INDEX: scripts/ocl-name-uuid-history.tsv
     outputs:
       version: ${{ steps.release.outputs.version }}
@@ -222,7 +217,7 @@ jobs:
       OCL_API: https://api.openconceptlab.org/orgs/PIH/sources/PIH
       OCL_DIR: content/configuration/backend_configuration/ocl
       NAME_INDEX: scripts/ocl-name-uuid-history.tsv
-      NAME_INDEX_SCRIPT_URL: https://raw.githubusercontent.com/PIH/claude-plugins/${{ inputs.plugins_ref || 'main' }}/plugins/ocl/skills/ocl-search/scripts/ocl_name_index.py
+      NAME_INDEX_SCRIPT_URL: https://raw.githubusercontent.com/PIH/claude-plugins/main/plugins/ocl/skills/ocl-search/scripts/ocl_name_index.py
       DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}
     steps:
       # Full history, without file contents: enough for ocl_name_index.py sync
@@ -318,7 +313,7 @@ jobs:
         env:
           OCL_API_TOKEN: ${{ secrets.OCL_API_TOKEN }}
           SKIP: ${{ inputs.skip_release_check }}
-          CHECK_URL: https://raw.githubusercontent.com/PIH/claude-plugins/${{ inputs.plugins_ref || 'main' }}/plugins/ocl/skills/ocl-search/scripts/ocl_release_check.py
+          CHECK_URL: https://raw.githubusercontent.com/PIH/claude-plugins/main/plugins/ocl/skills/ocl-search/scripts/ocl_release_check.py
         run: |
           set -uo pipefail
           summary="$RUNNER_TEMP/release-check.md"
