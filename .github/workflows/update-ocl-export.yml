@@ -23,6 +23,14 @@ name: Update OCL export
 # that would break the OpenMRS import, UHM-9656), the run fails and no PR is opened.
 # The same check is what the "ocl" Claude skill runs before a release; see that plugin's README.
 #
+# The check's name-uuid-history part (UHM-9724) reads scripts/ocl-name-uuid-history.tsv: every concept
+# name uuid in the PIH exports and pre-OCL metadatasharing packages in this repo's history, i.e. every name
+# servers have, voided ones included (UHM-9656). Both jobs first bring it up to date with any export
+# committed by hand (ocl_name_index.py sync, from the same plugin; the checkout is blob-less, so only new
+# export files are downloaded). Once the new export has passed the check, it's added to the file, and the
+# PR includes the change. The check must run before that: it skips names the file already has on the
+# same concept.
+#
 # Then it load-tests the new export on a real OpenMRS database (scripts/ocl-load-test.sh): it builds
 # pihemr and the ZL EMR distribution with the new export, starts them on a copy of the nightly ZL seed
 # database (partnersinhealth/zl-emr-seed-haiti), and checks that the OCL import finished without
@@ -77,10 +85,25 @@ jobs:
     env:
       OCL_API: https://api.openconceptlab.org/orgs/PIH/sources/PIH
       CHECK_URL: https://raw.githubusercontent.com/PIH/claude-plugins/main/plugins/ocl/skills/ocl-search/scripts/ocl_release_check.py
+      NAME_INDEX_SCRIPT_URL: https://raw.githubusercontent.com/PIH/claude-plugins/main/plugins/ocl/skills/ocl-search/scripts/ocl_name_index.py
+      NAME_INDEX: scripts/ocl-name-uuid-history.tsv
     outputs:
       version: ${{ steps.release.outputs.version }}
       check_summary: ${{ steps.precheck.outputs.summary }}
     steps:
+      # Full history, without file contents: enough for ocl_name_index.py sync
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Bring the name uuid history up to date
+        if: ${{ !inputs.skip_release_check }}
+        run: |
+          set -euo pipefail
+          curl -sSf -o "$RUNNER_TEMP/ocl_name_index.py" "$NAME_INDEX_SCRIPT_URL" || { echo "::error::Couldn't download $NAME_INDEX_SCRIPT_URL"; exit 1; }
+          python3 -I "$RUNNER_TEMP/ocl_name_index.py" sync --repo . --index "$NAME_INDEX"
+
       - name: Work out the new version
         id: version
         env:
@@ -126,7 +149,7 @@ jobs:
             status=0
           else
             curl -sSf -o "$RUNNER_TEMP/ocl_release_check.py" "$CHECK_URL" || { echo "::error::Couldn't download the release check from $CHECK_URL"; exit 1; }
-            python3 -I "$RUNNER_TEMP/ocl_release_check.py" --unreleased --fail-on error --summary-md "$summary"
+            python3 -I "$RUNNER_TEMP/ocl_release_check.py" --unreleased --fail-on error --summary-md "$summary" --name-index "$NAME_INDEX"
             status=$?
           fi
           [ -f "$summary" ] && cat "$summary" >> "$GITHUB_STEP_SUMMARY"
@@ -178,9 +201,15 @@ jobs:
     env:
       OCL_API: https://api.openconceptlab.org/orgs/PIH/sources/PIH
       OCL_DIR: content/configuration/backend_configuration/ocl
+      NAME_INDEX: scripts/ocl-name-uuid-history.tsv
+      NAME_INDEX_SCRIPT_URL: https://raw.githubusercontent.com/PIH/claude-plugins/main/plugins/ocl/skills/ocl-search/scripts/ocl_name_index.py
       DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}
     steps:
+      # Full history, without file contents: enough for ocl_name_index.py sync
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Download export from OCL
         id: export
@@ -278,7 +307,10 @@ jobs:
             status=0
           else
             curl -sSf -o "$RUNNER_TEMP/ocl_release_check.py" "$CHECK_URL" || { echo "::error::Couldn't download the release check from $CHECK_URL"; exit 1; }
-            args=(--export "$RUNNER_TEMP/export.zip" --fail-on error --summary-md "$summary")
+            curl -sSf -o "$RUNNER_TEMP/ocl_name_index.py" "$NAME_INDEX_SCRIPT_URL" || { echo "::error::Couldn't download $NAME_INDEX_SCRIPT_URL"; exit 1; }
+            # Exports committed by hand since the last run; the new export isn't committed yet, so it isn't read
+            python3 -I "$RUNNER_TEMP/ocl_name_index.py" sync --repo . --index "$NAME_INDEX" || { echo "::error::Couldn't update $NAME_INDEX"; exit 1; }
+            args=(--export "$RUNNER_TEMP/export.zip" --fail-on error --summary-md "$summary" --name-index "$NAME_INDEX")
             if [ -f "$RUNNER_TEMP/baseline.zip" ]; then
               args+=(--baseline "$RUNNER_TEMP/baseline.zip")
             else
@@ -298,6 +330,15 @@ jobs:
             1) echo "::error::The release check found errors in ${{ steps.export.outputs.version }} (see the summary). No PR was opened. Fix them in OCL, release a new version, and run this again."; exit 1 ;;
             *) echo "::error::The release check couldn't run (exit $status). No PR was opened."; exit 1 ;;
           esac
+
+      # After the check, which skips names already in the history on the same concept
+      - name: Add the new export to the name uuid history
+        if: steps.export.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          [ -f "$RUNNER_TEMP/ocl_name_index.py" ] || curl -sSf -o "$RUNNER_TEMP/ocl_name_index.py" "$NAME_INDEX_SCRIPT_URL"
+          python3 -I "$RUNNER_TEMP/ocl_name_index.py" sync --repo . --index "$NAME_INDEX"
+          python3 -I "$RUNNER_TEMP/ocl_name_index.py" add "$OCL_DIR/${{ steps.export.outputs.filename }}" --index "$NAME_INDEX"
 
       - name: Set up Java for the load test
         if: steps.export.outputs.changed == 'true' && !inputs.skip_load_test
@@ -357,7 +398,9 @@ jobs:
           token: ${{ secrets.GHA_WRITE_TOKEN }}
           branch: ocl-export-${{ steps.export.outputs.version }}
           delete-branch: true
-          add-paths: ${{ env.OCL_DIR }}
+          add-paths: |
+            ${{ env.OCL_DIR }}
+            ${{ env.NAME_INDEX }}
           commit-message: "Update PIH OCL export to ${{ steps.export.outputs.version }}"
           title: "Update PIH OCL export to ${{ steps.export.outputs.version }}"
           body: |
