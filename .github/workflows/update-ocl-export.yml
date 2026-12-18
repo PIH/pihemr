@@ -37,6 +37,11 @@ name: Update OCL export
 # errors. That takes about 5-10 minutes; "Skip the load test" skips it (the PR will say so).
 # DOCKERHUB_PASSWORD (the pihci account's) avoids Docker Hub pull limits; without it, images are pulled anonymously.
 #
+# To test changes to this workflow or to the release check: run it from your branch with "Dry run"
+# ticked (does everything except open the PR; can't be combined with releasing), a "Version" older than
+# the one in the repo (otherwise there's nothing to do), and "claude-plugins branch" set to the
+# PIH/claude-plugins branch whose scripts to use.
+#
 # Could also run on a schedule (e.g. daily) to open a PR whenever a new version
 # is released in OCL, by adding:
 #   schedule:
@@ -68,6 +73,15 @@ on:
         type: boolean
         required: false
         default: false
+      dry_run:
+        description: "Dry run, for testing this workflow: do everything except open the PR (not with releasing)"
+        type: boolean
+        required: false
+        default: false
+      plugins_ref:
+        description: "claude-plugins branch to take the release check scripts from (for testing; normally main)"
+        required: false
+        default: "main"
 
 permissions:
   contents: write
@@ -84,13 +98,19 @@ jobs:
     environment: ocl-release
     env:
       OCL_API: https://api.openconceptlab.org/orgs/PIH/sources/PIH
-      CHECK_URL: https://raw.githubusercontent.com/PIH/claude-plugins/main/plugins/ocl/skills/ocl-search/scripts/ocl_release_check.py
-      NAME_INDEX_SCRIPT_URL: https://raw.githubusercontent.com/PIH/claude-plugins/main/plugins/ocl/skills/ocl-search/scripts/ocl_name_index.py
+      CHECK_URL: https://raw.githubusercontent.com/PIH/claude-plugins/${{ inputs.plugins_ref || 'main' }}/plugins/ocl/skills/ocl-search/scripts/ocl_release_check.py
+      NAME_INDEX_SCRIPT_URL: https://raw.githubusercontent.com/PIH/claude-plugins/${{ inputs.plugins_ref || 'main' }}/plugins/ocl/skills/ocl-search/scripts/ocl_name_index.py
       NAME_INDEX: scripts/ocl-name-uuid-history.tsv
     outputs:
       version: ${{ steps.release.outputs.version }}
       check_summary: ${{ steps.precheck.outputs.summary }}
     steps:
+      - name: Refuse to release in a dry run
+        if: inputs.dry_run
+        run: |
+          echo "::error::A dry run can't release a new version in OCL (releases can't be undone). Untick one of them."
+          exit 1
+
       # Full history, without file contents: enough for ocl_name_index.py sync
       - uses: actions/checkout@v4
         with:
@@ -202,7 +222,7 @@ jobs:
       OCL_API: https://api.openconceptlab.org/orgs/PIH/sources/PIH
       OCL_DIR: content/configuration/backend_configuration/ocl
       NAME_INDEX: scripts/ocl-name-uuid-history.tsv
-      NAME_INDEX_SCRIPT_URL: https://raw.githubusercontent.com/PIH/claude-plugins/main/plugins/ocl/skills/ocl-search/scripts/ocl_name_index.py
+      NAME_INDEX_SCRIPT_URL: https://raw.githubusercontent.com/PIH/claude-plugins/${{ inputs.plugins_ref || 'main' }}/plugins/ocl/skills/ocl-search/scripts/ocl_name_index.py
       DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}
     steps:
       # Full history, without file contents: enough for ocl_name_index.py sync
@@ -298,7 +318,7 @@ jobs:
         env:
           OCL_API_TOKEN: ${{ secrets.OCL_API_TOKEN }}
           SKIP: ${{ inputs.skip_release_check }}
-          CHECK_URL: https://raw.githubusercontent.com/PIH/claude-plugins/main/plugins/ocl/skills/ocl-search/scripts/ocl_release_check.py
+          CHECK_URL: https://raw.githubusercontent.com/PIH/claude-plugins/${{ inputs.plugins_ref || 'main' }}/plugins/ocl/skills/ocl-search/scripts/ocl_release_check.py
         run: |
           set -uo pipefail
           summary="$RUNNER_TEMP/release-check.md"
@@ -390,8 +410,26 @@ jobs:
           path: ${{ runner.temp }}/openmrs.log
           if-no-files-found: ignore
 
+      - name: "Dry run: show what the PR would change"
+        if: steps.export.outputs.changed == 'true' && inputs.dry_run
+        run: |
+          set -euo pipefail
+          git add -A "$OCL_DIR" "$NAME_INDEX"
+          {
+            echo "### Dry run: no PR opened"
+            echo
+            echo "Files the PR would change:"
+            echo '```'
+            git diff --cached --stat
+            echo '```'
+            echo "Name uuid history changes (first 40 lines):"
+            echo '```'
+            git diff --cached -U0 -- "$NAME_INDEX" | grep -E '^[-+][^-+]' | head -40 || echo "(none)"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Open pull request
-        if: steps.export.outputs.changed == 'true'
+        if: steps.export.outputs.changed == 'true' && !inputs.dry_run
         uses: peter-evans/create-pull-request@v7
         with:
           # A PAT rather than GITHUB_TOKEN, so the "Verify PRs" workflow runs on the new PR
