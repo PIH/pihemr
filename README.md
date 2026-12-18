@@ -106,9 +106,7 @@ Components are defined in [pihcore/.../config/Components.java](https://github.co
 - **checkIn**: Adds the check-in form. Requires Check-in location tag.
 - **checkInHomepageApp**: Adds Cyclical Check-In App on home page. Requires Check-in location tag.
   Requires checkIn component.
-- **chemotherapy**: Adds chemo forms as visit actions. Under construction -- cannot be used yet.
 - **clinicianDashboard**: Enables the main clinician dashboard (aka patient dashboard).
-- **cohortBuilder**: Adds cohort builder OWA. openmrs-owa-cohortbuilder
 - **conditionList**: A dashboard widget that lists "conditions".
 - **consult**: Adds outpatientConsult form to visit actions. Uses Consult Note Location tag.
 - **covid19**: Adds COVID-19 forms to visit actions. Uses COVID-19 Location tag.
