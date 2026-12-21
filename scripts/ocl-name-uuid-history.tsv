@@ -12672,6 +12672,7 @@
 1f2bf2da-1b5b-4e74-bc06-79b84af13c7c	3cde143a-26fe-102b-80cb-0017a47871b2	1761	MDS Haiti_HIV-66	Médicaments non disponibles
 1f2d2bc5-6a56-4b08-9711-44d6dc57ffdf	3204b4d9-1354-447b-98b0-835899fb062c	3181	MDS HUM_Clinical_Concepts-241	Mechanical heart valve
 1f3210ac-6761-4ee0-8487-c0b7e0451f92	b4a21c47-82a8-4dcd-9465-5bbc9245797a	9444	MDS HUM_Clinical_Concepts-241	Exacerbation d'insuffisance cardiaque congestive
+1f36466d-ba2d-4b6c-8b57-4bb5c7c0800a	85980b7b-c324-4504-a1f7-a7a8e30817ca	21981	1.8.88	HE (S) resistance
 1f3d6109-b6c1-47ab-b207-27af20729596	6aeb49da-bfdf-4b49-8b68-d1e675f0dc2e	9667	MDS PIH_Socio_Economics-32	Classification of residential environment
 1f424b61-91a9-4113-b47b-85bd54251bd9	162288aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	9505	MDS HUM_Radiology_Orderables-27	Tomodensitométrie de la tête avec contraste IV
 1f4427a2-cf2e-43bc-a8b4-39769c4e52b0	6e5759f0-57f2-4434-8f79-ce84fd774689	20626	1.1.19	Lichen actinique
@@ -16014,6 +16015,7 @@
 39d6d637-4f02-4a52-96cb-5e0dc5bf0b5f	9dedd9f0-21bb-4be2-a2a4-9e26c00e7d9b	13597	MDS HUM_NCD-82	Peut être sténosée
 39d80504-2531-4467-9cf4-3a1fe879df01	3cd47e3e-26fe-102b-80cb-0017a47871b2	829	MDS HUM_Clinical_Concepts-241	Eczéma
 39d9773e-44f1-434d-8a9b-6ccf1187b516	3cce6a6c-26fe-102b-80cb-0017a47871b2	180	MDS HUM_Clinical_Concepts-241	Luxation de l'épaule
+39da8fe8-df9e-4278-879e-7c8364bf0226	f511a5ad-eafd-43ae-87a6-616e997c2c6e	21980	1.8.88	H (S) resistance
 39e36964-bc4a-4a18-8fb9-457e5dfe5706	3cd6d74c-26fe-102b-80cb-0017a47871b2	1049	MDS PIH_Socio_Economics-19	<30 minutes
 39e80018-9f23-4079-8ca3-0a856b00ad14	79053aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	21307	1.7.1	Loratyn
 39ebafe5-2d58-48ce-810f-ab08526cd8a3	3ccf03f0-26fe-102b-80cb-0017a47871b2	269	MDS HUM_Medication-70	Ampicilline
@@ -16273,6 +16275,7 @@
 3cf75a41-955a-4ab9-bd2e-13cc3585642e	113814aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	13528	MDS PIH_Maternal_Child_Health-94	Césarienne antérieure
 3cfb2e03-64e4-4e1b-92c1-146ea0dee5cd	ebfabaeb-4f9d-466f-88cc-6293552f44d0	13506	MDS PIH_Socio_Economics-36	Journalist
 3d064c98-70ca-45cb-b4f2-63779d280d52	42ff07bc-59d3-434c-b27e-7cd28ce1b134	13443	MDS PIH_Socio_Economics-32	Artist or painter
+3d08e3ee-1747-4032-b121-772a3ea49beb	9fa7e3ec-ab00-4e7a-b437-0e1010a109cc	21976	1.8.88	Color blindness screening test (Ishihara test), right eye
 3d0d5bee-9ebc-43c7-908b-c1e5f14b9746	3cdcc5e4-26fe-102b-80cb-0017a47871b2	1688	MDS Haiti_HIV-66	Current education level
 3d1816b5-38dc-465c-9188-718fe8f14002	5af489bf-08e9-4ef6-827e-73101a85741d	14462	MDS NCD-100	Hypertension followup indicators
 3d199fd6-c993-4e7c-a928-90fd084d51df	125562aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	10633	MDS HUM_Clinical_Concepts-241	Pensées suicidaires
@@ -19560,6 +19563,7 @@
 5519c9a5-da8f-4c66-ba38-98a480d86fc4	164940aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	11480	1.2.30	Obstetric over 14 weeks (US)
 551b1ba3-3878-495e-bee6-ed280bf4b0df	9575338c-7030-46f5-87fe-7d870b46e45d	21915	1.8.73	Antibiotic susceptibility
 55200bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb	153753aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	7401	MDS HUM_NCD-77	asma intermitente
+5521a2e5-6a7f-4ffd-8eb0-dbbef10de90b	2b59d678-4d21-40ae-bddf-c9d7e185b21f	21978	1.8.88	Pre-XDR TB (FQ)
 55226bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb	154355aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	8023	MDS HUM_Clinical_Concepts-241	síndrome HELLP
 5522f665-e2f5-4892-bb79-60d439eff3e0	932d395c-d509-4d42-bac4-5a3281efe149	6693	MDS HUM_Clinical_Concepts-241	Diabète gestationnel
 55267bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb	154223aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	13557	MDS PIH_Maternal_Child_Health-99	muerte neonatal
@@ -21989,6 +21993,7 @@
 6a2f5e28-7ac5-4bc3-a0ee-ba901ef43e6e	165544aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	12440	MDS PIH_Labs-108	Electrophorese de l'hemoglobine (coded)
 6a2f977c-9eff-43f2-943a-5aa29e3f4eef	4431cc84-d791-4b6f-81c3-e5cbd2628a00	20628	1.1.19	Fixed pigmented erythema (FPE)
 6a301d9e-00b3-4f02-8f89-6800ca2e6795	3ceb5082-26fe-102b-80cb-0017a47871b2	5277	MDS Haiti_HIV-67	Fertility awareness method
+6a31b54c-7a30-4ad6-863f-2fe664a051d1	97e27d17-1f2f-458c-bd12-77c0cea7c91f	21975	1.8.88	Color blindness screening test (Ishihara test), left eye
 6a33648c-e395-4af9-a287-9b0896306539	3ce1e268-26fe-102b-80cb-0017a47871b2	2232	MDS HUM_NCD-77	Consultation de santé maternelle
 6a33fdf6-27fe-4b4d-818b-19aa2c13bc5a	129207aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	8924	MDS HUM_Clinical_Concepts-241	Eruption prématurée des dents
 6a352d2c-1718-4aea-b69b-d491eef6c73b	dc7067a6-9610-475e-beca-dcfa72c6cec5	21175	1.6.21	Cure d’ankyloglossie
@@ -23963,6 +23968,7 @@
 7dd82c10-c9cf-4135-bf86-c2eeb5024101	4e64f4b8-d71c-43e6-a603-265f7464a633	2943	MDS Haiti_HIV-66	Primary school education
 7ddaaa54-a173-41cc-b2f0-fe489a461df0	c6a1626a-9454-430f-b77d-96b2b7bbac17	21194	1.6.24	Microscopia de materia fecal
 7ddbe1a6-c3da-4986-b6b0-5a7f9209f392	161792aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	8765	MDS HUM_Surgery-73	Cure d'une hernie inguinale récidive
+7dde3144-ee89-4c66-92e6-651dc8fba5c3	2b59d678-4d21-40ae-bddf-c9d7e185b21f	21978	1.8.88	Pre-extensively drug-resistant tuberculosis with resistance to a fluoroquinolone
 7dde5744-4b9c-4d9e-ba91-0f38e5177009	163707aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	14198	MDS Labs-194	4h GTT
 7ddfc5d5-8aa3-4933-b490-3c1f21c11fac	3cce99c4-26fe-102b-80cb-0017a47871b2	210	MDS HUM_Clinical_Concepts-241	UGD
 7de2f4e1-7515-4d18-b5fe-657d7f4645c2	121162aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	7613	MDS HUM_Clinical_Concepts-241	Hyperplasie de la prostate
@@ -26318,6 +26324,7 @@
 8aff74cb-1d60-4614-81b9-0f5d439ef7a6	3ce8c3d0-26fe-102b-80cb-0017a47871b2	5016	MDS HUM_Clinical_Concepts-241	Cardiomyopathie
 8b06631a-4d94-457d-a994-15df7bdfc754	113888aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	9454	MDS HUM_Clinical_Concepts-241	Postmaturité
 8b0a57b6-ece8-4104-a043-d59de2f741bd	159647aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	11428	MDS Labs-216	LCR glucose
+8b0b47ec-4132-44b0-aa12-02e3f50845c2	85980b7b-c324-4504-a1f7-a7a8e30817ca	21981	1.8.88	Isoniazid and Ethambutol (Streptomycin) resistance
 8b0c166f-d182-4612-99cc-15be6c1fdb01	165137aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	11586	MDS PIH_Mental_Health-42	Puntaje PHQ-9
 8b0d11fa-c2ed-4afb-addf-1afa37236af5	154983aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	12232	MDS HUM_Clinical_Concepts-241	ARI
 8b122a53-c24d-455c-9847-8474420cd471	165520aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	12460	MDS Dispensing_Concepts-74	Intra-articulaire
@@ -31024,6 +31031,7 @@
 9cabfd82-a839-483c-bc8e-c36ae0aada11	7617a655-d67a-489f-abc7-e9fe533251a3	20176	1.1.16	Communication disorder unspecified
 9cae05a1-be90-4703-aca6-6488815bf107	162944aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	13423	MDS PIH_Socio_Economics-32	Fonctionnaire
 9cb11c46-6973-4ce5-a456-0215e65277d2	139479aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	9530	MDS HUM_Clinical_Concepts-241	Syndrome de rubéole congénitale
+9cb6f434-ad7e-4df7-a3f8-9891442c32bd	0efa72c2-5ec0-45ae-88a9-755d82e3ae7d	21982	1.8.88	Rifampicin resistance with Isoniazid susceptibility
 9cb83c7b-d0f6-4572-9d57-95eb0512fc07	5f231a6e-6ba1-4325-bc75-8b2961754999	3231	MDS PIH_Exam-33	Tachypnéique
 9cba7b99-6295-4e06-b142-75f3208d51d2	3cd4e004-26fe-102b-80cb-0017a47871b2	886	MDS Immunization-1	BCG
 9cbedc45-37d4-4f23-a54f-4aa991a3b42c	5436c6e2-d42d-4505-b0a3-addad7b891ba	15141	MDS NCD-164	IEF
@@ -31730,6 +31738,7 @@ a592f9ef-de16-425e-a70d-34701f651dda	3ccd1a36-26fe-102b-80cb-0017a47871b2	130	MD
 a5995ce7-2223-4cbd-9d9a-2b3e5f9aca31	0ee2d77b-352a-473c-bd04-ccea5ba7b6f0	21885	1.8.73	Sensibilité à l’amoxicilline + acide clavulanique (Augmentin)
 a59a0c74-995b-4826-8839-cab1f7753116	158274aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	11490	MDS HUM_Clinical_Concepts-241	Pénicilliose
 a59a95ff-af6b-4e9a-b239-d136e2ba5708	400ae9ef-e302-4fff-80dd-4677c20668f4	3702	MDS HUM_Clinical_Concepts-241	Fistule anale
+a5a831bb-7c46-4db0-a415-67b6a91e60a6	281bd4ed-8966-4ef3-8b2f-6564606fddd2	21979	1.8.88	Pre-extensively drug-resistant tuberculosis with resistance to bedaquiline
 a5ac42e8-69b8-4fda-882f-618958598d92	ddb35fb6-e69b-49cb-9540-ba11cf40ffd7	7676	MDS HUM_Clinical_Concepts-241	Haiti weekly nationally notifiable diseases
 a5b06404-d86b-4333-b1f7-4e0311a4be5c	3d560afa-27cd-4991-a2be-ddb3bd785b60	21174	1.6.21	Cure de kyste de Bartholin
 a5b54d14-17f2-4b0e-9057-6352f772e3c5	ea4b7a2f-fc0b-41ee-a834-0430490d5bfa	20849	1.3.7	Dulotin
@@ -33205,6 +33214,7 @@ b872943f-6794-402c-8151-23124be4a81c	9a5a27de-34d5-4858-a98e-8f6f867e655e	3052	M
 b8745cf3-33f5-4b14-9a8d-7a594cdb38b8	41a8a9ea-8580-4631-ab93-bb0e695c4fc0	21399	1.7.16	Leishmania tropica
 b87822fc-ca29-4ed3-ad5e-a626e82468ad	156027aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	9339	1.0.97	Trouble dissociatif (de conversion), avec convulsion
 b879f35b-138d-4f5d-b968-54b8d003d7a9	a198fba0-ad10-46e1-8255-a53109cd54cb	12294	MDS PIH_Labs-142	Urine macroscopy panel
+b87a447c-7178-42fb-917a-a8a493739566	281bd4ed-8966-4ef3-8b2f-6564606fddd2	21979	1.8.88	Pre-XDR TB (BDQ)
 b87bbe85-011a-4daf-a8ee-1fd26e9a602f	6c388890-fe4b-4b87-ba38-8a6a7f6253b0	4057	MDS HUM_Medication-69	KCl
 b87f1a3c-534e-4bc0-b856-6e648b2bf6cb	d060207c-ae50-4be1-8b7a-c51543d83681	10632	MDS PIH_Mental_Health-42	Fréquence des crises
 b88bca7a-2edd-4d83-8381-23dd4ab58d8c	161674aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	8651	MDS HUM_Surgery-73	Exérèse de conduit lactifère
@@ -34717,6 +34727,7 @@ cb12d348-8d6d-4503-a895-8ca5066d2290	a164d0aa-7c18-4e0f-a17f-a757ddf2a319	21361	
 cb1b67df-7fac-40f7-a7d8-f727ca4f5931	23d63aaf-64a0-434b-a671-3a856ded3b61	7346	MDS Rehab-2	Stairs
 cb1bae0d-fc88-4412-b08a-8216f188fc6c	e26d7578-8d90-40f8-9d34-895c6bc53bba	7215	MDS HUM_Clinical_Concepts-241	Unspecified acute lower respiratory infection
 cb1c7566-0932-4454-93e6-73295279c022	3cda467a-26fe-102b-80cb-0017a47871b2	1432	MDS Haiti_HIV-93	Still on treatment
+cb1ed5a7-92f8-4aea-a1d4-733c2fad22a5	f511a5ad-eafd-43ae-87a6-616e997c2c6e	21980	1.8.88	Isoniazid (Streptomycin) resistance
 cb29f684-a07a-45c4-bea2-5650397e7907	3cebcf30-26fe-102b-80cb-0017a47871b2	5350	MDS Haiti_HIV-66	Mycose disséminée
 cb3202fe-568f-4095-a754-bc9706db3298	3ce17cec-26fe-102b-80cb-0017a47871b2	2169	MDS PIH_Labs-108	HIV test result
 cb33d738-2675-4392-8455-3636af5dc350	161253aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	10284	MDS Dispensing_Concepts-74	Intranasale
@@ -35941,6 +35952,7 @@ da3df712-d618-4a49-ae4c-a2f32be1e0b4	3cce889e-26fe-102b-80cb-0017a47871b2	199	MD
 da3e5d03-361b-430b-b15e-528525ae677c	cbf313ce-e908-4d17-87d2-47d2f4170338	14996	MDS Surgery-100	Laparotomy for treatment of ectopic pregnancy
 da41e305-3b88-47fb-b2cc-7a992cf01974	121372aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	7203	MDS HUM_Clinical_Concepts-241	Etat de mal asthmatique
 da468461-e399-4d89-810a-be5ea516274f	72241aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	21223	1.6.31	Sous-salicylate de bismuth
+da521213-e2d4-4199-ae94-4ea7ca6b9544	49773f66-55a9-4614-af5a-dd1cfa8a22b3	21977	1.8.88	Tuberculosis-associated sepsis
 da559823-0bc9-4711-8ca4-4e7772e89078	5e152a81-8635-41d6-aef2-2527a5f584f3	3193	MDS HUM_Dispensing_Concepts-46	Other drug frequency
 da580f65-7c3a-4ec0-90c5-eaeabdc61887	160091aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	13043	MDS PIH_Maternal_Child_Health-73	Cephalic or vertex presentation
 da59cffd-38ed-4676-abb1-0162e8b0c6c0	f36aea97-95d9-48af-885e-c4179ea88d14	20883	1.4.10	Prueba de depuración de creatinina
@@ -37742,6 +37754,7 @@ ec60aa9e-549a-4bcd-9660-cea5fa007d58	79739aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	20921	
 ec655c02-9e55-4b44-91d4-c4bd29d8f454	832ac54c-baa9-4b63-99cc-773139a727e5	21853	1.8.60	Sensibilité mammaire
 ec677888-3297-4183-8084-91e25564b75d	1989ac72-f2c4-404e-914e-36e83a51af9c	6193	MDS HUM_Clinical_Concepts-241	VISITE NORMALE DE SUIVI
 ec694923-21f3-4c4a-ae45-03d3d1cfa6b9	acc20530-337d-4652-897e-278259c3e73b	12982	MDS PIH_Socio_Economics-36	CNA
+ec6a5fa1-eb14-4fb1-9360-f34ad116bea0	0efa72c2-5ec0-45ae-88a9-755d82e3ae7d	21982	1.8.88	R resistance with H susceptibility
 ec7031f6-068d-4bb6-b92b-14a27142e194	f6ce8b05-d0e2-4f51-97b0-42e32d585db5	21349	MDS HUM_Clinical_Concepts-303	Mexico mental diagnosis set
 ec71d22d-5c41-4899-ab98-e0c2aea1156c	942968c3-3185-4b7a-82c9-02ea0cd28655	20143	1.1.26	Kristal fosfat magnesium
 ec745b1a-2d70-4485-a643-92c8fabfd528	52329388-41fd-4a7a-9d03-c12ac22e5610	21540	1.7.51	Produit sous forme de mousse orale
@@ -41363,6 +41376,7 @@ ffffd7d3-994c-4027-a411-e4bda8736449	3cd7b0ea-26fe-102b-80cb-0017a47871b2	1171	M
 #read b7b8670d3bd2cd4c3fb2421e7ad7dacb29950eec
 #read b7b88c1983364e47043bbcb538f5f54c2338834a
 #read b7d2c3c07078a161c28329e6847776ac67d28585
+#read b7e6bd023551459553798d1e43ee1c4a4593ccb2
 #read b80063b0e9be7682b7db87a036a983f289440b22
 #read b811861d79477091821e5725d5c85f4a8d2ceed9
 #read b8b25ab82dac424f1d6ca39762016eae1b2ca030
