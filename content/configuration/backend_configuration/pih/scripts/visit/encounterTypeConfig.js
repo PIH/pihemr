@@ -1210,6 +1210,19 @@ angular.module("encounterTypeConfig", [])
             editUrl: "/htmlformentryui/htmlform/editHtmlFormWithStandardUi.page?patientId={{visit.patient.uuid}}&visitId={{visit.uuid}}&encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-tb-history.xml") + "&returnUrl={{returnUrl}}&breadcrumbOverride={{breadcrumbOverride}}"
         };
 
+        // TB followup uses this instead of tbHistory
+        var tbStatus = {
+            type: "encounter-section",
+            id: "tb-status",
+            label: "pihcore.status",
+            icon: "fas fa-fw fa-bolt",
+            classes: "indent",
+            shortTemplate: "templates/sections/defaultSectionShort.page",
+            longTemplate: "templates/sections/viewSectionWithHtmlFormLong.page",
+            templateModelUrl: "/htmlformentryui/htmlform/viewEncounterWithHtmlForm/getAsHtml.action?encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-tb-status.xml"),
+            editUrl: "/htmlformentryui/htmlform/editHtmlFormWithStandardUi.page?patientId={{visit.patient.uuid}}&visitId={{visit.uuid}}&encounterId={{encounter.uuid}}&definitionUiResource=" + getFormResource("section-tb-status.xml") + "&returnUrl={{returnUrl}}&breadcrumbOverride={{breadcrumbOverride}}"
+        };
+
         // lesothoMDRTBTbIntake
         encounterTypes["f48a79ff-d0ea-4ee2-8c4b-71b4a6e6ebe8"] = {
             defaultState: "short",
@@ -1235,7 +1248,7 @@ angular.module("encounterTypeConfig", [])
             editUrl: hfeStandardEditUrl,
             showOnVisitList: true,
             sections: [
-                tbHistory,
+                tbStatus,
                 primaryCareExam,
                 primaryCareDx,
                 tbPlan
