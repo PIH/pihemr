@@ -222,8 +222,10 @@ def plan(rows, state, max_widen_days=DEFAULT_MAX_WIDEN_DAYS):
     return groups
 
 
-def _skip(row, note):
-    return {'row': row, 'action': 'skip', 'target': '', 'targetKind': '', 'note': note}
+def _skip(row, note, proposed=None, conflicts=None):
+    """proposed: the (start, stop) the encounter's visit would have needed; conflicts: the visits in the way."""
+    return {'row': row, 'action': 'skip', 'target': '', 'targetKind': '', 'note': note, 'proposed': proposed,
+            'conflicts': conflicts or []}
 
 
 def _plan_visit(visit_uuid, rows, state, max_widen_days, planned):
@@ -295,7 +297,7 @@ def _plan_visit(visit_uuid, rows, state, max_widen_days, planned):
         new_start = min([csv_start] + [at for _, _, at in widen_rows])
         new_stop = None if csv_stop is None else max([csv_stop] + [at for _, _, at in widen_rows])
         current = (original['start'], original['stop'])
-        problem = None
+        problem, clash = None, []
         if current not in ((csv_start, csv_stop), (new_start, new_stop)):
             problem = 'visit dates changed since the migration'
         elif max_widen_days is not None and (
@@ -308,7 +310,7 @@ def _plan_visit(visit_uuid, rows, state, max_widen_days, planned):
             if clash:
                 problem = 'widening the visit would overlap %d other visit(s)' % len(clash)
         if problem:
-            group['encounters'].extend(_skip(row, problem) for row, _, _ in widen_rows)
+            group['encounters'].extend(_skip(row, problem, (new_start, new_stop), clash) for row, _, _ in widen_rows)
         else:
             group['widen'] = {'start': new_start, 'stop': new_stop, 'needed': current != (new_start, new_stop)}
             group['encounters'].extend(_target(row, enc, visit_uuid, 'original visit', '')
@@ -319,7 +321,7 @@ def _plan_visit(visit_uuid, rows, state, max_widen_days, planned):
         new_uuid = new_visit_uuid(visit_uuid, day)
         start, stop = min(at for _, _, at in items), max(at for _, _, at in items)
         existing = existing_new.get(new_uuid)
-        problem = None
+        problem, clash = None, []
         if existing and (existing['start'], existing['stop']) != (start, stop):
             problem = 'the visit created by an earlier run has other dates now'
         elif not existing:
@@ -327,7 +329,7 @@ def _plan_visit(visit_uuid, rows, state, max_widen_days, planned):
             if clash:
                 problem = 'a new visit would overlap %d other visit(s)' % len(clash)
         if problem:
-            group['encounters'].extend(_skip(row, problem) for row, _, _ in items)
+            group['encounters'].extend(_skip(row, problem, (start, stop), clash) for row, _, _ in items)
             continue
         group['create'].append({'uuid': new_uuid, 'start': start, 'stop': stop, 'visitType': original['visitType'],
                                 'location': original['location'], 'needed': existing is None})
@@ -428,6 +430,73 @@ def verify(rest, rows):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# Cleanup list: the encounters still not in a visit, with what someone fixing them by hand needs
+
+ZL_EMR_ID_TYPE_UUID = 'a541af1e-105c-40bf-b345-ba1fd6a59b85'
+
+CLEANUP_ENCOUNTER_REP = ('custom:(uuid,encounterDatetime,encounterType:(display),location:(display),form:(display),'
+                         'encounterProviders:(voided,provider:(display)))')
+CLEANUP_VISIT_REP = 'custom:(uuid,startDatetime,stopDatetime,visitType:(display),location:(display))'
+CLEANUP_PATIENT_REP = 'custom:(uuid,identifiers:(identifier,preferred,voided,identifierType:(uuid)))'
+
+
+def human_dt(value):
+    """datetime or REST date -> 'yyyy-MM-dd HH:mm', for people reading the list."""
+    if isinstance(value, str):
+        value = parse_dt(value)
+    return value.strftime('%Y-%m-%d %H:%M') if value else ''
+
+
+def cleanup_rows(rest, rows, results, groups, identifier_type):
+    """One row per encounter that failed verification."""
+    skips = {e['row']['encounter']: e for g in groups for e in g['encounters'] if e['action'] == 'skip'}
+    by_encounter = {r['encounter']: r for r in rows}
+    patients, visits, out = {}, {}, []
+    for result in results:
+        if result['status'] != 'FAIL':
+            continue
+        row = by_encounter[result['encounter']]
+        if row['patient'] not in patients:
+            p = rest.get_or_none('patient/' + row['patient'], {'v': CLEANUP_PATIENT_REP}) or {}
+            ids = [i for i in p.get('identifiers') or [] if not i.get('voided')
+                   and (i.get('identifierType') or {}).get('uuid') == identifier_type]
+            ids.sort(key=lambda i: not i.get('preferred'))
+            patients[row['patient']] = ' '.join(i['identifier'] for i in ids)
+        if row['visit'] not in visits:
+            visits[row['visit']] = rest.get_or_none('visit/' + row['visit'], {'v': CLEANUP_VISIT_REP}) or {}
+        e = rest.get_or_none('encounter/' + row['encounter'], {'v': CLEANUP_ENCOUNTER_REP}) or {}
+        v = visits[row['visit']]
+        skip = skips.get(row['encounter'], {})
+        proposed = skip.get('proposed') or (None, None)
+        out.append({
+            'identifier': patients[row['patient']],
+            'encounterDatetime': human_dt(e.get('encounterDatetime') or row['encounterDatetime']),
+            'encounterType': (e.get('encounterType') or {}).get('display', ''),
+            'encounterLocation': (e.get('location') or {}).get('display', ''),
+            'form': (e.get('form') or {}).get('display', ''),
+            'providers': '; '.join((ep.get('provider') or {}).get('display', '')
+                                   for ep in e.get('encounterProviders') or [] if not ep.get('voided')),
+            'visitStart': human_dt(v.get('startDatetime')), 'visitStop': human_dt(v.get('stopDatetime')),
+            'visitType': (v.get('visitType') or {}).get('display', ''),
+            'visitLocation': (v.get('location') or {}).get('display', ''),
+            'hospitalStay': 'yes' if row['visitHasAdmission'].strip().lower() == 'yes' else 'no',
+            'problem': result['note'],
+            'whyNotFixed': skip.get('note', ''),
+            'neededVisitStart': human_dt(proposed[0]), 'neededVisitStop': human_dt(proposed[1]),
+            'visitsInTheWay': '; '.join('%s to %s' % (human_dt(c['start']), human_dt(c['stop']) or 'open')
+                                        for c in skip.get('conflicts') or []),
+            'patient': row['patient'], 'encounter': row['encounter'], 'visit': row['visit'],
+        })
+    out.sort(key=lambda r: (r['identifier'], r['encounterDatetime']))
+    return out
+
+
+CLEANUP_FIELDS = ['identifier', 'encounterDatetime', 'encounterType', 'encounterLocation', 'form', 'providers',
+                  'visitStart', 'visitStop', 'visitType', 'visitLocation', 'hospitalStay', 'problem', 'whyNotFixed',
+                  'neededVisitStart', 'neededVisitStop', 'visitsInTheWay', 'patient', 'encounter', 'visit']
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Output
 
 def plan_rows(groups):
@@ -504,6 +573,8 @@ def main(argv=None):
     parser.add_argument('--out-dir', default='.', help='where to write the result CSVs (default: here)')
     parser.add_argument('--max-widen-days', type=int, default=DEFAULT_MAX_WIDEN_DAYS,
                         help='skip widening a visit by more than this many days (default %(default)s)')
+    parser.add_argument('--identifier-type', default=ZL_EMR_ID_TYPE_UUID,
+                        help='uuid of the patient identifier type for the cleanup list (default: ZL EMR ID)')
     args = parser.parse_args(argv)
 
     rows = read_rows(args.csv)
@@ -517,8 +588,9 @@ def main(argv=None):
     os.makedirs(args.out_dir, exist_ok=True)
     print('%d encounters in %s' % (len(rows), args.csv))
 
+    # In --verify too: the plan says why an encounter was left out
+    groups = plan(rows, load_state(rest, rows), args.max_widen_days)
     if not args.verify:
-        groups = plan(rows, load_state(rest, rows), args.max_widen_days)
         plan_file = out('plan')
         write_csv(plan_file, plan_rows(groups), PLAN_FIELDS)
         print_counts('Plan (%s):' % ('applying' if args.apply else 'dry run, nothing changed'), summarize_plan(groups))
@@ -536,6 +608,14 @@ def main(argv=None):
     write_csv(verify_file, results, VERIFY_FIELDS)
     print_counts('Verification:', Counter('%s (%s)' % (r['status'], r['note'] or r['visitKind']) for r in results))
     print('Verification: %s' % verify_file)
+    cleanup = cleanup_rows(rest, rows, results, groups, args.identifier_type)
+    if cleanup:
+        id_type = rest.get_or_none('patientidentifiertype/' + args.identifier_type, {'v': 'custom:(display)'}) or {}
+        cleanup_file = out('cleanup')
+        fields = [id_type.get('display') or 'identifier'] + CLEANUP_FIELDS[1:]
+        write_csv(cleanup_file, [dict(zip(fields, (r[f] for f in CLEANUP_FIELDS))) for r in cleanup], fields)
+        print('Cleanup list (%d encounters still not in a visit, with patient identifiers): %s'
+              % (len(cleanup), cleanup_file))
     failed = sum(1 for r in results if r['status'] == 'FAIL')
     return 1 if failed or (args.apply and any(e['action'] == 'FAILED' for e in log)) else 0
 

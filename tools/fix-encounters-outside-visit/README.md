@@ -54,14 +54,24 @@ line.
 | `--apply` | yes | the plan, `<csv>-changes-<time>.csv` (each change made, with the visit's dates before and after a widening), then the verification |
 | `--verify` | no | `<csv>-verify-<time>.csv`: for each encounter, its visit now and whether the visit's dates cover it |
 
+When encounters are still not in a visit after `--apply` or `--verify`, it also writes `<csv>-cleanup-<time>.csv`
+for the people fixing them by hand. It has one row per encounter, sorted by patient:
+
+- the patient's ZL EMR ID (`--identifier-type` picks another identifier type)
+- the encounter's date, type, location, form and providers
+- the original visit's dates, type and location, and whether it is a hospital stay
+- why the script left it out
+- the visit dates it would have needed
+- any visits of the patient in the way
+
 Use `--out-dir` to write the CSVs somewhere else. The usual order is a dry run, a review of the plan, `--apply`, and
 then a check of the verification.
 
 The exit code is 1 when a change failed or an encounter is still not in a visit that covers it. Skipped encounters
 show up as failures in the verification until someone fixes them by hand.
 
-**The output CSVs hold patient, encounter and visit uuids: treat them as patient data.** The console shows counts
-only.
+**The output CSVs hold patient, encounter and visit uuids, and the cleanup list holds patient identifiers and
+provider names: treat them as patient data.** The console shows counts only.
 
 ## Undoing a change
 

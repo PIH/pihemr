@@ -195,6 +195,8 @@ class FakeOpenmrs:
         self.page_size = page_size
         self.posts = []
         self.fail_post = None   # path prefix whose POST fails
+        self.patients = {}
+        self.identifier_types = {fix.ZL_EMR_ID_TYPE_UUID: {'display': 'ID ZL EMR'}}
 
     def _visit_errors(self, v):
         start, stop = fix.parse_dt(v['startDatetime']), fix.parse_dt(v['stopDatetime'])
@@ -214,6 +216,10 @@ class FakeOpenmrs:
     def handle(self, method, path, query, body):
         if path == 'session':
             return 200, {'authenticated': True}
+        m = re.fullmatch(r'(patient|patientidentifiertype)/([^/]+)', path)
+        if m and method == 'GET':
+            found = (self.patients if m.group(1) == 'patient' else self.identifier_types).get(m.group(2))
+            return (200, found) if found else (404, {'error': {'message': 'not found'}})
         if self.fail_post and method == 'POST' and path.startswith(self.fail_post):
             return 500, {'error': {'message': 'boom'}}
         m = re.fullmatch(r'(visit|encounter)(?:/([^/]+))?', path)
@@ -399,6 +405,50 @@ class EndToEndTest(unittest.TestCase):
         with serve(self.fake) as url:
             code, out = self.run_main(url, '--apply')
         self.assertEqual(code, 0, out)
+
+    def test_encounters_left_out_go_to_a_cleanup_list_with_the_patient_identifier(self):
+        # e2 is 10 days after the stay (over a 5-day limit); e4/e5 get a new visit that another visit is in the way of
+        self.fake.visits['v-way'] = server_visit('v-way', '2026-08-12T10:00:00.000-0400',
+                                                 '2026-08-12T10:15:00.000-0400')
+        self.fake.encounters['e2']['encounterDatetime'] = '2026-08-14T09:00:00.000-0400'
+        self.rows[1]['encounterDatetime'] = '2026-08-14T09:00:00.000-0400'
+        write_rows(self.csv, self.rows)
+        for e in self.fake.encounters.values():
+            e.update(encounterType={'display': 'Konsiltasyon'}, location={'display': 'Saint-Marc (HSN)'},
+                     encounterProviders=[{'voided': False, 'provider': {'display': 'Test Provider'}}])
+        self.fake.patients['p1'] = {'uuid': 'p1', 'identifiers': [
+            {'identifier': 'OLD1', 'preferred': False, 'voided': False, 'identifierType': {'uuid': 'other'}},
+            {'identifier': 'Y2A4CX', 'preferred': True, 'voided': False,
+             'identifierType': {'uuid': fix.ZL_EMR_ID_TYPE_UUID}}]}
+        with serve(self.fake) as url:
+            code, out = self.run_main(url, '--apply', '--max-widen-days', '5')
+            self.assertEqual(code, 1)
+            self.assertIn('Cleanup list (4 encounters', out)
+            cleanup = self.read_output('cleanup')
+            self.assertEqual(list(cleanup[0])[0], 'ID ZL EMR')
+            self.assertEqual([(r['ID ZL EMR'], r['encounter'], r['whyNotFixed'], r['neededVisitStart'],
+                               r['neededVisitStop'], r['visitsInTheWay']) for r in cleanup], [
+                ('Y2A4CX', 'e1', 'widening the visit by more than 5 days', '2026-08-03 08:00', '2026-08-14 09:00', ''),
+                ('Y2A4CX', 'e4', 'a new visit would overlap 1 other visit(s)', '2026-08-12 09:10',
+                 '2026-08-12 10:30', '2026-08-12 10:00 to 2026-08-12 10:15'),
+                ('Y2A4CX', 'e5', 'a new visit would overlap 1 other visit(s)', '2026-08-12 09:10',
+                 '2026-08-12 10:30', '2026-08-12 10:00 to 2026-08-12 10:15'),
+                ('Y2A4CX', 'e2', 'widening the visit by more than 5 days', '2026-08-03 08:00', '2026-08-14 09:00', '')])
+            first = cleanup[0]
+            self.assertEqual((first['encounterType'], first['encounterLocation'], first['providers'],
+                              first['visitStart'], first['visitStop'], first['hospitalStay'], first['problem']),
+                             ('Konsiltasyon', 'Saint-Marc (HSN)', 'Test Provider', '2026-08-03 08:00',
+                              '2026-08-03 12:00', 'yes', 'encounter has no visit'))
+            # --verify alone gives the same list
+            code, out = self.run_main(url, '--verify', '--max-widen-days', '5')
+            self.assertEqual(len(self.read_output('cleanup')), 4)
+            self.assertNotIn('Y2A4CX', out)   # identifiers only in the file
+
+    def test_no_cleanup_list_when_everything_is_fixed(self):
+        with serve(self.fake) as url:
+            code, out = self.run_main(url, '--apply')
+        self.assertEqual(code, 0, out)
+        self.assertFalse([f for f in os.listdir(self.tmp.name) if '-cleanup-' in f])
 
     def test_login_failure_mentions_2fa(self):
         self.fake.handle = lambda *a: (200, {'authenticated': False})
