@@ -26,6 +26,7 @@ import http.cookiejar
 import json
 import os
 import sys
+import textwrap
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -430,12 +431,12 @@ def verify(rest, rows):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Cleanup list: the encounters still not in a visit, with what someone fixing them by hand needs
+# Cleanup list: a text file describing, per patient and visit, the encounters still not in a visit and what to fix.
+# It names the patient by identifier only (no names, no uuids), for the people fixing them by hand.
 
 ZL_EMR_ID_TYPE_UUID = 'a541af1e-105c-40bf-b345-ba1fd6a59b85'
 
-CLEANUP_ENCOUNTER_REP = ('custom:(uuid,encounterDatetime,encounterType:(display),location:(display),form:(display),'
-                         'encounterProviders:(voided,provider:(display)))')
+CLEANUP_ENCOUNTER_REP = 'custom:(uuid,encounterDatetime,encounterType:(display),location:(display),form:(display))'
 CLEANUP_VISIT_REP = 'custom:(uuid,startDatetime,stopDatetime,visitType:(display),location:(display))'
 CLEANUP_PATIENT_REP = 'custom:(uuid,identifiers:(identifier,preferred,voided,identifierType:(uuid)))'
 
@@ -447,53 +448,105 @@ def human_dt(value):
     return value.strftime('%Y-%m-%d %H:%M') if value else ''
 
 
-def cleanup_rows(rest, rows, results, groups, identifier_type):
-    """One row per encounter that failed verification."""
+def cleanup_items(rest, rows, results, groups, identifier_type):
+    """The encounters that failed verification, grouped by patient, original visit and problem."""
     skips = {e['row']['encounter']: e for g in groups for e in g['encounters'] if e['action'] == 'skip'}
     by_encounter = {r['encounter']: r for r in rows}
-    patients, visits, out = {}, {}, []
+    identifiers, visits, items = {}, {}, OrderedDict()
     for result in results:
         if result['status'] != 'FAIL':
             continue
         row = by_encounter[result['encounter']]
-        if row['patient'] not in patients:
+        if row['patient'] not in identifiers:
             p = rest.get_or_none('patient/' + row['patient'], {'v': CLEANUP_PATIENT_REP}) or {}
             ids = [i for i in p.get('identifiers') or [] if not i.get('voided')
                    and (i.get('identifierType') or {}).get('uuid') == identifier_type]
             ids.sort(key=lambda i: not i.get('preferred'))
-            patients[row['patient']] = ' '.join(i['identifier'] for i in ids)
+            identifiers[row['patient']] = ' / '.join(i['identifier'] for i in ids)
         if row['visit'] not in visits:
             visits[row['visit']] = rest.get_or_none('visit/' + row['visit'], {'v': CLEANUP_VISIT_REP}) or {}
         e = rest.get_or_none('encounter/' + row['encounter'], {'v': CLEANUP_ENCOUNTER_REP}) or {}
-        v = visits[row['visit']]
         skip = skips.get(row['encounter'], {})
         proposed = skip.get('proposed') or (None, None)
-        out.append({
-            'identifier': patients[row['patient']],
-            'encounterDatetime': human_dt(e.get('encounterDatetime') or row['encounterDatetime']),
-            'encounterType': (e.get('encounterType') or {}).get('display', ''),
-            'encounterLocation': (e.get('location') or {}).get('display', ''),
-            'form': (e.get('form') or {}).get('display', ''),
-            'providers': '; '.join((ep.get('provider') or {}).get('display', '')
-                                   for ep in e.get('encounterProviders') or [] if not ep.get('voided')),
-            'visitStart': human_dt(v.get('startDatetime')), 'visitStop': human_dt(v.get('stopDatetime')),
-            'visitType': (v.get('visitType') or {}).get('display', ''),
-            'visitLocation': (v.get('location') or {}).get('display', ''),
-            'hospitalStay': 'yes' if row['visitHasAdmission'].strip().lower() == 'yes' else 'no',
-            'problem': result['note'],
-            'whyNotFixed': skip.get('note', ''),
-            'neededVisitStart': human_dt(proposed[0]), 'neededVisitStop': human_dt(proposed[1]),
-            'visitsInTheWay': '; '.join('%s to %s' % (human_dt(c['start']), human_dt(c['stop']) or 'open')
-                                        for c in skip.get('conflicts') or []),
-            'patient': row['patient'], 'encounter': row['encounter'], 'visit': row['visit'],
-        })
-    out.sort(key=lambda r: (r['identifier'], r['encounterDatetime']))
-    return out
+        conflicts = tuple((c['start'], c['stop']) for c in skip.get('conflicts') or [])
+        key = (row['patient'], row['visit'], skip.get('note') or result['note'], proposed, conflicts)
+        if key not in items:
+            items[key] = {'identifier': identifiers[row['patient']], 'patient': row['patient'],
+                          'visit': visits[row['visit']], 'visitStartCsv': row['visitStart'],
+                          'visitStopCsv': row['visitStop'],
+                          'hospital': row['visitHasAdmission'].strip().lower() == 'yes',
+                          'problem': skip.get('note') or result['note'], 'proposed': proposed,
+                          'conflicts': conflicts, 'encounters': []}
+        items[key]['encounters'].append({
+            'at': parse_dt(e.get('encounterDatetime') or row['encounterDatetime']),
+            'type': (e.get('encounterType') or {}).get('display', ''),
+            'location': (e.get('location') or {}).get('display', ''),
+            'form': (e.get('form') or {}).get('display', '')})
+    for item in items.values():
+        item['encounters'].sort(key=lambda x: x['at'])
+    return sorted(items.values(), key=lambda i: (i['identifier'], i['encounters'][0]['at']))
 
 
-CLEANUP_FIELDS = ['identifier', 'encounterDatetime', 'encounterType', 'encounterLocation', 'form', 'providers',
-                  'visitStart', 'visitStop', 'visitType', 'visitLocation', 'hospitalStay', 'problem', 'whyNotFixed',
-                  'neededVisitStart', 'neededVisitStop', 'visitsInTheWay', 'patient', 'encounter', 'visit']
+def _range(start, stop):
+    return '%s to %s' % (human_dt(start), human_dt(stop) if stop else 'still open')
+
+
+def what_to_do(item):
+    """A plain description of why the script left these encounters out, and what to fix."""
+    problem, (start, stop), conflicts = item['problem'], item['proposed'], item['conflicts']
+    others = '; '.join(_range(a, b) for a, b in conflicts)
+    if problem.startswith('widening the visit by more than'):
+        return ['Why not fixed: covering these encounters would make this visit run from %s, a big change to make without '
+                'checking.' % _range(start, stop),
+                'To fix: if this was really one hospital stay, change the visit dates to %s and add these '
+                'encounters to it. If not, put these encounters in a visit of their own (one per day for clinic '
+                'encounters).' % _range(start, stop)]
+    if problem.startswith('widening the visit would overlap'):
+        return ['Why not fixed: covering these encounters would make this visit run from %s, which would overlap another '
+                'visit of the patient (%s).' % (_range(start, stop), others),
+                'To fix: check whether these encounters belong to that other visit. If so, add them to it '
+                '(changing its dates if needed). If not, change the visits\' dates so they don\'t overlap, then add '
+                'these encounters to this visit.']
+    if problem.startswith('a new visit would overlap'):
+        return ['Why not fixed: they need a visit of their own (%s), which would overlap another visit of the '
+                'patient (%s).' % (_range(start, stop), others),
+                'To fix: most likely these encounters belong to that other visit. Change its dates to cover them '
+                'and add them to it.']
+    return ['Why not fixed: %s.' % problem,
+            'To fix: check the encounters and visit in the EMR and add each encounter to the right visit.']
+
+
+def cleanup_text(items, identifier_label, source):
+    patients = len({i['patient'] for i in items})
+    encounters = sum(len(i['encounters']) for i in items)
+    lines = ['Encounters not in any visit', '=' * 27, '',
+             'From: %s, %s' % (source, datetime.date.today().isoformat())]
+    lines += textwrap.wrap('%d encounter%s, %d patient%s. These encounters do not show in the patient\'s visits in '
+                           'the EMR until they are added to a visit.'
+                           % (encounters, 's' if encounters != 1 else '', patients, 's' if patients != 1 else ''), 78)
+    lines.append('')
+    current = None
+    for item in items:
+        if item['identifier'] != current:
+            current = item['identifier']
+            lines += ['-' * 78, 'Patient %s: %s' % (identifier_label, current or '(none: patient record %s)'
+                                                    % item['patient']), '']
+        v = item['visit']
+        visit_type = (v.get('visitType') or {}).get('display', '')
+        lines += textwrap.wrap('Visit: %s%s, %s, %s' % (
+            visit_type, ' (hospital stay)' if item['hospital'] else '', (v.get('location') or {}).get('display', ''),
+            _range(parse_dt(v.get('startDatetime') or item['visitStartCsv']),
+                   parse_dt(v.get('stopDatetime') or item['visitStopCsv']))),
+            78, initial_indent='  ', subsequent_indent='    ')
+        lines.append('  Encounters not in any visit:')
+        for e in item['encounters']:
+            details = ', '.join(x for x in (e['location'], e['form'] and 'form ' + e['form']) if x)
+            lines += textwrap.wrap('- %s  %s%s' % (human_dt(e['at']), e['type'], ' (%s)' % details if details else ''),
+                                   78, initial_indent='    ', subsequent_indent='        ')
+        for text in what_to_do(item):
+            lines += textwrap.wrap(text, 78, initial_indent='  ', subsequent_indent='    ')
+        lines.append('')
+    return '\n'.join(lines) + '\n'
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -608,14 +661,14 @@ def main(argv=None):
     write_csv(verify_file, results, VERIFY_FIELDS)
     print_counts('Verification:', Counter('%s (%s)' % (r['status'], r['note'] or r['visitKind']) for r in results))
     print('Verification: %s' % verify_file)
-    cleanup = cleanup_rows(rest, rows, results, groups, args.identifier_type)
+    cleanup = cleanup_items(rest, rows, results, groups, args.identifier_type)
     if cleanup:
         id_type = rest.get_or_none('patientidentifiertype/' + args.identifier_type, {'v': 'custom:(display)'}) or {}
-        cleanup_file = out('cleanup')
-        fields = [id_type.get('display') or 'identifier'] + CLEANUP_FIELDS[1:]
-        write_csv(cleanup_file, [dict(zip(fields, (r[f] for f in CLEANUP_FIELDS))) for r in cleanup], fields)
+        cleanup_file = out('cleanup')[:-len('.csv')] + '.txt'
+        with open(cleanup_file, 'w', encoding='utf-8') as f:
+            f.write(cleanup_text(cleanup, id_type.get('display') or 'identifier', os.path.basename(args.csv)))
         print('Cleanup list (%d encounters still not in a visit, with patient identifiers): %s'
-              % (len(cleanup), cleanup_file))
+              % (sum(len(i['encounters']) for i in cleanup), cleanup_file))
     failed = sum(1 for r in results if r['status'] == 'FAIL')
     return 1 if failed or (args.apply and any(e['action'] == 'FAILED' for e in log)) else 0
 

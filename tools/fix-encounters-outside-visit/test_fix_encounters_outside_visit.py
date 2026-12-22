@@ -406,8 +406,14 @@ class EndToEndTest(unittest.TestCase):
             code, out = self.run_main(url, '--apply')
         self.assertEqual(code, 0, out)
 
-    def test_encounters_left_out_go_to_a_cleanup_list_with_the_patient_identifier(self):
-        # e2 is 10 days after the stay (over a 5-day limit); e4/e5 get a new visit that another visit is in the way of
+    def cleanup_text(self):
+        [name] = [f for f in os.listdir(self.tmp.name) if '-cleanup-' in f]
+        self.assertTrue(name.endswith('.txt'))
+        with open(os.path.join(self.tmp.name, name)) as f:
+            return f.read()
+
+    def test_encounters_left_out_go_to_a_cleanup_text_with_only_the_identifier(self):
+        # e1/e2: e2 is 10 days after the stay (over a 5-day limit); e4/e5: another visit is in the way of a new one
         self.fake.visits['v-way'] = server_visit('v-way', '2026-08-12T10:00:00.000-0400',
                                                  '2026-08-12T10:15:00.000-0400')
         self.fake.encounters['e2']['encounterDatetime'] = '2026-08-14T09:00:00.000-0400'
@@ -415,8 +421,11 @@ class EndToEndTest(unittest.TestCase):
         write_rows(self.csv, self.rows)
         for e in self.fake.encounters.values():
             e.update(encounterType={'display': 'Konsiltasyon'}, location={'display': 'Saint-Marc (HSN)'},
-                     encounterProviders=[{'voided': False, 'provider': {'display': 'Test Provider'}}])
-        self.fake.patients['p1'] = {'uuid': 'p1', 'identifiers': [
+                     encounterProviders=[{'voided': False, 'provider': {'display': 'Provider Name'}}])
+        for v in self.fake.visits.values():
+            v.update(visitType={'uuid': 'vt', 'display': 'Clinic or hospital visit'},
+                     location={'uuid': 'loc', 'display': 'Saint-Marc (HSN)'})
+        self.fake.patients['p1'] = {'uuid': 'p1', 'display': 'Y2A4CX - Patient Name', 'identifiers': [
             {'identifier': 'OLD1', 'preferred': False, 'voided': False, 'identifierType': {'uuid': 'other'}},
             {'identifier': 'Y2A4CX', 'preferred': True, 'voided': False,
              'identifierType': {'uuid': fix.ZL_EMR_ID_TYPE_UUID}}]}
@@ -424,25 +433,20 @@ class EndToEndTest(unittest.TestCase):
             code, out = self.run_main(url, '--apply', '--max-widen-days', '5')
             self.assertEqual(code, 1)
             self.assertIn('Cleanup list (4 encounters', out)
-            cleanup = self.read_output('cleanup')
-            self.assertEqual(list(cleanup[0])[0], 'ID ZL EMR')
-            self.assertEqual([(r['ID ZL EMR'], r['encounter'], r['whyNotFixed'], r['neededVisitStart'],
-                               r['neededVisitStop'], r['visitsInTheWay']) for r in cleanup], [
-                ('Y2A4CX', 'e1', 'widening the visit by more than 5 days', '2026-08-03 08:00', '2026-08-14 09:00', ''),
-                ('Y2A4CX', 'e4', 'a new visit would overlap 1 other visit(s)', '2026-08-12 09:10',
-                 '2026-08-12 10:30', '2026-08-12 10:00 to 2026-08-12 10:15'),
-                ('Y2A4CX', 'e5', 'a new visit would overlap 1 other visit(s)', '2026-08-12 09:10',
-                 '2026-08-12 10:30', '2026-08-12 10:00 to 2026-08-12 10:15'),
-                ('Y2A4CX', 'e2', 'widening the visit by more than 5 days', '2026-08-03 08:00', '2026-08-14 09:00', '')])
-            first = cleanup[0]
-            self.assertEqual((first['encounterType'], first['encounterLocation'], first['providers'],
-                              first['visitStart'], first['visitStop'], first['hospitalStay'], first['problem']),
-                             ('Konsiltasyon', 'Saint-Marc (HSN)', 'Test Provider', '2026-08-03 08:00',
-                              '2026-08-03 12:00', 'yes', 'encounter has no visit'))
-            # --verify alone gives the same list
-            code, out = self.run_main(url, '--verify', '--max-widen-days', '5')
-            self.assertEqual(len(self.read_output('cleanup')), 4)
-            self.assertNotIn('Y2A4CX', out)   # identifiers only in the file
+            text = self.cleanup_text()
+        for unwanted in ('Name', 'OLD1', 'p1', 'v1', 'e1'):
+            self.assertNotIn(unwanted, text)
+        self.assertIn('4 encounters, 1 patient.', text)
+        self.assertEqual(text.count('Patient ID ZL EMR: Y2A4CX'), 1)
+        stay = text[text.index('(hospital stay)'):]
+        self.assertIn('2026-08-03 08:00 to 2026-08-03 12:00', ' '.join(stay[:stay.index('Encounters not')].split()))
+        self.assertIn('    - 2026-08-04 09:00  Konsiltasyon (Saint-Marc (HSN))', stay)
+        self.assertIn('    - 2026-08-14 09:00  Konsiltasyon', stay)
+        flat = ' '.join(text.split())
+        self.assertIn('change the visit dates to 2026-08-03 08:00 to 2026-08-14 09:00', flat)
+        self.assertIn('they need a visit of their own (2026-08-12 09:10 to 2026-08-12 10:30), which would overlap '
+                      'another visit of the patient (2026-08-12 10:00 to 2026-08-12 10:15)', flat)
+        self.assertTrue(all(len(line) <= 78 for line in text.splitlines()))
 
     def test_no_cleanup_list_when_everything_is_fixed(self):
         with serve(self.fake) as url:
