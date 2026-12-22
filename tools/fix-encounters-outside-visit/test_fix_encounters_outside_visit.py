@@ -347,7 +347,7 @@ class EndToEndTest(unittest.TestCase):
         return code, out.getvalue()
 
     def read_output(self, kind):
-        [name] = sorted(f for f in os.listdir(self.tmp.name) if '-%s-' % kind in f)[-1:]
+        [name] = sorted(f for f in os.listdir(self.tmp.name) if '-%s-' % kind in f and f.endswith('.csv'))[-1:]
         with open(os.path.join(self.tmp.name, name)) as f:
             return list(csv.DictReader(f))
 
@@ -436,7 +436,7 @@ class EndToEndTest(unittest.TestCase):
             text = self.cleanup_text()
         for unwanted in ('Name', 'OLD1', 'p1', 'v1', 'e1'):
             self.assertNotIn(unwanted, text)
-        self.assertIn('4 encounters, 1 patient.', text)
+        self.assertIn('4 encounters for 1 patient.', text)
         self.assertEqual(text.count('Patient ID ZL EMR: Y2A4CX'), 1)
         stay = text[text.index('(hospital stay)'):]
         self.assertIn('2026-08-03 08:00 to 2026-08-03 12:00', ' '.join(stay[:stay.index('Encounters not')].split()))
@@ -446,6 +446,30 @@ class EndToEndTest(unittest.TestCase):
         self.assertIn('change the visit dates to 2026-08-03 08:00 to 2026-08-14 09:00', flat)
         self.assertIn('they need a visit of their own (2026-08-12 09:10 to 2026-08-12 10:30), which would overlap '
                       'another visit of the patient (2026-08-12 10:00 to 2026-08-12 10:15)', flat)
+        self.assertTrue(all(len(line) <= 78 for line in text.splitlines()))
+
+    def test_the_changes_report_describes_every_encounter_by_patient(self):
+        self.fake.visits['v-way'] = server_visit('v-way', '2026-08-12T10:00:00.000-0400',
+                                                 '2026-08-12T10:15:00.000-0400')
+        self.fake.patients['p1'] = {'uuid': 'p1', 'identifiers': [
+            {'identifier': 'Y2A4CX', 'preferred': True, 'voided': False,
+             'identifierType': {'uuid': fix.ZL_EMR_ID_TYPE_UUID}}]}
+        with serve(self.fake) as url:
+            self.run_main(url, '--apply')
+            [name] = [f for f in os.listdir(self.tmp.name) if '-changes-' in f and f.endswith('.txt')]
+            with open(os.path.join(self.tmp.name, name)) as f:
+                text = f.read()
+        flat = ' '.join(text.split())
+        for unwanted in ('p1', 'v1', 'e1', 'v-way'):
+            self.assertNotIn(unwanted, text)
+        self.assertIn('5 encounters for 1 patient: 3 now in a visit, 2 still to fix by hand, 0 voided.', flat)
+        self.assertEqual(text.count('Patient ID ZL EMR: Y2A4CX'), 1)
+        self.assertIn('Visit dates changed to 2026-08-03 08:00 to 2026-08-05 09:00 (stop 45 hours later).', flat)
+        self.assertIn('These 2 encounters were added to this visit, after changing its dates: '
+                      '- 2026-08-04 09:00', flat)
+        self.assertIn('Visit dates changed to 2026-08-10 08:00 to 2026-08-10 15:00 (stop 3 hours later).', flat)
+        self.assertIn('This encounter was added to this visit, after changing its dates: - 2026-08-10 15:00', flat)
+        self.assertIn('These 2 encounters still need fixing by hand: - 2026-08-12 09:10', flat)
         self.assertTrue(all(len(line) <= 78 for line in text.splitlines()))
 
     def test_no_cleanup_list_when_everything_is_fixed(self):

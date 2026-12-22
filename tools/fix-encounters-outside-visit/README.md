@@ -54,10 +54,17 @@ line.
 | `--apply` | yes | the plan, `<csv>-changes-<time>.csv` (each change made, with the visit's dates before and after a widening), then the verification |
 | `--verify` | no | `<csv>-verify-<time>.csv`: for each encounter, its visit now and whether the visit's dates cover it |
 
-When encounters are still not in a visit after `--apply` or `--verify`, it also writes `<csv>-cleanup-<time>.txt`
-for the people fixing them by hand. It is grouped by patient, named by ZL EMR ID only (no names or uuids;
-`--identifier-type` picks another identifier type), then by visit. For each group it lists the visit, the
-encounters not in any visit (date, type, location, form), why the script left them out, and what to fix in the EMR.
+After `--apply` or `--verify` it also writes two text reports, grouped by patient and by the encounter's visit in the
+CSV. Patients are named by ZL EMR ID only, with no names or uuids (`--identifier-type` picks another identifier
+type):
+
+- `<csv>-changes-<time>.txt`, for reviewing the result: for every encounter in the CSV, what happened to it. It
+  shows the visit's dates at the migration and now (and by how much they were widened), or the new visit it went
+  into, or another visit of the patient. Encounters still not in a visit are listed with why and what to fix. The
+  report is built from the server's current state, so `--verify` gives it for an earlier `--apply` too, and hand
+  fixes made since then show up in it.
+- `<csv>-cleanup-<time>.txt`, for the people fixing what is left by hand: only the encounters still not in a
+  visit (date, type, location, form), why the script left them out, and what to fix in the EMR.
 
 Use `--out-dir` to write the CSVs somewhere else. The usual order is a dry run, a review of the plan, `--apply`, and
 then a check of the verification.
@@ -65,7 +72,7 @@ then a check of the verification.
 The exit code is 1 when a change failed or an encounter is still not in a visit that covers it. Skipped encounters
 show up as failures in the verification until someone fixes them by hand.
 
-**The output CSVs hold patient, encounter and visit uuids, and the cleanup list holds patient identifiers: treat
+**The output CSVs hold patient, encounter and visit uuids, and the text reports hold patient identifiers: treat
 them as patient data.** The console shows counts only.
 
 ## Undoing a change
