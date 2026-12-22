@@ -12627,6 +12627,7 @@
 1e787cc5-df42-4740-ae40-89d558f92687	e8ee5cfa-e224-42ea-ade6-63a1666e6895	20988	1.5.4	Tendinite patelar
 1e7b527e-ade4-4512-bc04-0b5818b9d2a6	118773aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	10390	MDS PIH_Allergies-18	Dystonie
 1e7cd832-b9ee-4a81-8ff4-782e07ee57a3	118764aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	7944	1.1.23	Trouble de l’alimentation ou de l’ingestion d’aliments, non spécifié
+1e7f1668-3e4d-45b8-8401-1db848404bed	51fd8121-6cf9-4ea2-b88e-4d5fa677450e	21983	1.8.89	Clue cells
 1e835e7a-f478-4a7a-94ce-e07076cd5f62	166078aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	13130	MDS Haiti_HIV-106	Unnatural death
 1e88317b-5ca2-4abf-9db3-a050e79fe443	4fa59c33-5617-447e-bd78-3c03f1056d4e	14229	MDS Labs-194	PPBS panel
 1e884b31-bc7c-4c7b-b944-58bf3d978580	3cd76e82-26fe-102b-80cb-0017a47871b2	1134	MDS PIH_Labs-108	Sérum chlore
@@ -21802,6 +21803,7 @@
 6896bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb	80375aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	21293	MDS HUM_Medication-69	Naltrexone
 689a28f8-18d5-4ed3-b9a0-ae8bc9bac617	81ba3ea5-1c06-44b6-aece-bf1debdd9f83	12862	MDS PIH_Labs-117	Liberia urine laboratory set
 68a254c7-0018-4b48-861b-8d60bc26f4b0	4fe1d583-43b1-4e59-ac9b-b11ac889b73d	21950	1.8.81	Other previous treatment
+68a3e332-abd9-43c3-910c-6c8c178cd611	30f6d04d-50c6-4b67-9ac8-79cc520348c8	7816	1.8.89	Pre-operative antibiotics given
 68a926d0-567f-4414-b8f5-be1e19262536	9dba272b-bb96-4796-959f-d3e6f9544a77	21834	1.8.57	Intertrigo candidosique
 68aa70da-03b6-470f-bda8-40b6d39bc045	bb47e511-beda-45c4-a1a9-ab51502e5969	20007	1.0.4	HepBc Ab
 68ab5491-518b-499d-aa62-af6c54f6de3a	113368aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	8900	MDS HUM_Clinical_Concepts-241	Odontogenesis
@@ -22028,6 +22030,7 @@
 6a85f6d0-dbf7-43b4-8563-971a4cd719dd	7880b9c9-8994-43cc-a8f8-a0042a701af4	21052	1.5.6	Chloroquine phosphate
 6a8ae073-4023-4962-89ad-ad080b61f68e	162234aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	9453	MDS HUM_Clinical_Concepts-241	Encéphalopathie anoxo-ischémique du nouveau-né, modéré
 6a8baf88-9740-4a86-a53c-6d6afd2facbf	134892aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	8511	MDS HUM_Clinical_Concepts-241	Malignant neoplasm of anus
+6a8d07e6-ea66-49bb-8f09-2d55df008120	30f6d04d-50c6-4b67-9ac8-79cc520348c8	7816	1.8.89	Antibiotic prophylaxis given
 6a8ddaf5-756f-4fb7-aa12-6632220857be	3cdbd670-26fe-102b-80cb-0017a47871b2	1547	MDS HUM_Clinical_Concepts-241	Tuberculose extra-pulmonaire
 6a8f1aaf-8b37-4748-b2e5-92e4550d124c	8c9a5274-2dad-4ac4-8198-fe89590aca39	7362	MDS Rehab-2	Right Lower Fracture
 6a8f8f7d-e0f7-4d44-af90-44adb8644436	0f08572b-b392-4869-870b-815ff0f24737	14215	MDS History-55	Tried stopping
@@ -22421,6 +22424,7 @@
 6fa14176-812e-4560-9199-089683b0824e	d635283b-d29d-47e8-a949-cb5b8e58a009	7339	MDS Rehab-2	Grooming
 6fa5697b-23e7-42c8-882b-202b29977d5c	167357aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	14559	MDS Labs-213	Balantidium coli
 6fab2102-a4fb-4415-9e07-04a7c1b7214b	f008f88a-5f1c-404f-ad77-cb1b1f4bbf26	21395	1.7.16	Leishmania braziliensis
+6fae76d6-ecbf-4197-b1f2-0707ff343572	30f6d04d-50c6-4b67-9ac8-79cc520348c8	7816	1.8.89	Antibiothérapie prophylactique
 6fb04a88-2e81-4907-9b48-e51e590e0479	bdaa62be-9d43-45e3-91e3-99547cdbf078	20037	1.0.14	O
 6fb0dff6-1372-443c-893d-5ecdb590b7c4	a3f75bbd-566e-4f31-b5d1-85acb5bf6d66	20856	1.3.7	Lirapyn
 6fb22e7d-2e59-41e4-a8b3-24e29e9719eb	b63e17db-0e6d-430f-a2ae-e64059ecd450	13274	MDS Haiti_HIV-152	Start
@@ -23995,6 +23999,7 @@
 7e207140-d8c1-4204-afc5-68f2c75f54bc	bc55046b-469c-4ec7-a173-36a816c27480	20848	1.3.7	Farxiga
 7e2bed9a-6f12-47b7-9f88-40b56a2cf77b	3ce14aba-26fe-102b-80cb-0017a47871b2	2135	1.2.17	Diarrhée hémorragique
 7e2d087e-56f7-4d38-bafe-0450299d9f99	b8496eb7-daf0-444d-842d-5c331c821c17	12846	MDS PIH_Maternal_Child_Health-46	Fulfillment status
+7e308c3c-6c50-4430-b82d-38db741922c9	30f6d04d-50c6-4b67-9ac8-79cc520348c8	7816	1.8.89	Prophylaxie antibiotique
 7e31a5ff-d2e4-4590-923e-eacc2b4ce561	6b6aebb0-f244-4383-b6a2-ba3a9751bba9	21042	1.5.4	Traumatisme crânien (TCC) léger
 7e35b35a-9b45-4b8d-9f6b-f6c5b4322c5d	160090aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	13047	MDS PIH_Maternal_Child_Health-70	Présentation du fœtus
 7e37ddd8-7951-47ce-9186-0b43e3f071db	df6c7c53-8092-477e-9d26-7ec3af18a4c5	20788	1.2.30	Rachis Coccyx (radiographie)
@@ -33860,6 +33865,7 @@ c062155c-babf-4a48-8bb3-46ab4afd551f	f51c7db2-8e41-4cf7-857a-41d68c484443	3125	M
 c06464b8-923c-4f4c-8232-916d81d6318e	468ef788-c7e2-4a17-9344-60989a77134c	14318	MDS Pathology-26	Specimen 6 comment
 c064ed72-3025-4c1d-a2b8-cb5318048917	5ecb82d7-698b-41fe-8ed8-b00ae7a8cb01	8853	MDS HUM_Clinical_Concepts-241	Family planning
 c0653994-824e-4251-93d5-d64645d1926d	8c1b5627-5f93-4879-83e9-b591aa398148	13513	MDS Haiti_HIV-177	Transféré à l'intérieur du pays - confirmé
+c067a5e3-cf97-4ceb-9c8f-7ab727af8220	51fd8121-6cf9-4ea2-b88e-4d5fa677450e	21983	1.8.89	Clue cells in vaginal fluid by wet preparation
 c06e0920-a5ab-4d71-8bdb-9ea79a23321c	fc96b1ea-1a36-11e2-a310-aa00f871a3e1	7754	MDS HUM_Radiology_Orderables-27	X-ray of right shoulder, 2 views
 c06fdd52-b518-4dc1-9770-15afd84109b5	163648aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	12467	MDS PIH_Labs-108	Trichomonas vaginalis
 c0700446-1565-4ef5-8a77-017b5a724e33	3cda6d62-26fe-102b-80cb-0017a47871b2	1458	MDS HUM_Clinical_Concepts-241	Acidose lactique
@@ -34081,6 +34087,7 @@ c34f624e-f58d-4a53-94b8-998db0193806	8215b3f8-a0a1-4b34-a97c-3cca6828ceaa	12564	
 c351fb2b-3cd6-4af8-b10c-f2f03c4e70cf	117703aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	7908	MDS HUM_Clinical_Concepts-241	Anemie falciform
 c353c219-ac41-45c0-b14f-b0beba5c58a8	167360aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	14558	MDS Labs-213	Dientamoeba fragilis
 c355f31e-13af-421b-b7c4-0fe3e2727c07	10b83938-d2de-4618-b733-5e7d8943277b	11851	1.0.1	LdV A5-12
+c357137f-ed05-427e-ac7b-04cddae5a4fb	51fd8121-6cf9-4ea2-b88e-4d5fa677450e	21983	1.8.89	Cellules cloutées
 c3576cd1-7880-4a43-95c7-563a0226ab1c	3cd45166-26fe-102b-80cb-0017a47871b2	802	MDS HUM_Medication-69	PMPA
 c35e576d-1f97-4540-98b1-e506caafef9d	3cd7650e-26fe-102b-80cb-0017a47871b2	1128	MDS PIH_Exam-33	Résultats de l'examen musculosquelettique
 c363e9f2-cf99-4e78-8b2d-2cd92830a0a7	abab707b-0ca5-43dd-9b6d-57cb2348e8f8	11925	MDS HUM_NCD-77	inability, incapacity
@@ -35850,6 +35857,7 @@ d8d1e975-ca62-42a3-85a4-655f67259f93	19f08bdd-7528-47ef-a060-b531f73024e7	-	MDS 
 d8d74562-2a44-4c2f-badb-61a50f22a081	3cce5478-26fe-102b-80cb-0017a47871b2	166	MDS HUM_Clinical_Concepts-241	Morsure d'un chien
 d8d969a7-5149-4c68-89b3-9f5bd205fdee	2226a929-7ed7-4226-8dd8-c51b37014111	21051	1.5.6	Syndrome fébrile
 d8db4d23-b7d6-4cfc-81e1-c439406be60f	512d985c-3b8e-443c-af5f-a1913aee1f01	14598	MDS Medication-158	TPN
+d8dbdd54-05f4-42cf-b1f7-17ceaed925d4	51fd8121-6cf9-4ea2-b88e-4d5fa677450e	21983	1.8.89	Cellules cloutées observees en microscopie en solution saline de montage  des sécrétions vaginales
 d8dd4bad-c241-49f8-8968-2d4dbb3c57f7	94b056da-61ac-4ae9-bb30-58290d62af61	9344	MDS HUM_Clinical_Concepts-241	Pré-éclampsie sévère
 d8deb494-a24f-4d2d-8634-639fc020b534	165631aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	12810	MDS HUM_Clinical_Concepts-248	Exposition proche à 2019 novel coronavirus
 d8e1d983-53df-4db9-814f-38bf7e0d3319	138387aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	8027	MDS HUM_Clinical_Concepts-241	Classical hydatidiform mole
@@ -40927,6 +40935,7 @@ ffffd7d3-994c-4027-a411-e4bda8736449	3cd7b0ea-26fe-102b-80cb-0017a47871b2	1171	M
 #read 61c2ddc3b5dd31307e9eb7646da2f658498cb101
 #read 6216c723d875e9903a1e78d5dc28737edefd2b8e
 #read 6216f35a2f501a9a9204bcdfbee244b187d0308a
+#read 6217108d4e0bd264fa669ada243e0912e08bb586
 #read 623f07196dcd914fe9ff733527502cb6686557db
 #read 62930002852c1e4e2dc01d969cc4358b981a17e4
 #read 62d171e1697eeb47241f4ea24e2deb50aceac2fd
