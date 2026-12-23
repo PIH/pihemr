@@ -236,6 +236,7 @@
 031840b2-d6be-4e02-addc-77016898086d	228e97de-d363-47cf-8570-d3f6e0f3a78d	4049	MDS Medication-140	Levodopa / Carbidopa
 0318bd4c-45ae-4714-ac8b-8afccf6d0fa9	3cf0c0f8-26fe-102b-80cb-0017a47871b2	5829	MDS HUM_Medication-69	Pyrazinamide
 03199132-b2b0-44c5-b285-fca803d0827e	30bb3dbe-a1a7-49c0-a764-b7e668fa3887	20189	1.0.56	Brief psychotic disorder
+031ac478-df11-4168-ac86-5f7dafd1d2bf	bde603d1-227a-4179-a17d-78f2bc9ad9b6	21992	1.8.91	Triage pédiatrique
 031b8d86-a13f-44cd-9fcb-bd37a2dae4a4	3cb248bf-56aa-4e11-951a-7cc644530763	21114	1.6.4	Production d'urine mL
 031e48a2-5c89-4fef-8957-bb661ca159d7	b3f8908d-b292-4512-afc9-650f27d5cd81	14955	MDS Clinical_Concepts-368	Amputation for diabetic foot
 031eb6fa-3973-4b6a-bbc4-64fbf09a8f28	3ce1e6e6-26fe-102b-80cb-0017a47871b2	2235	MDS HIV-229	Ob/gyn department
@@ -19200,6 +19201,7 @@
 51d63138-d0da-4434-a254-a8cdbc49fcc7	911aa9f8-c6d2-4dc8-be58-79dce15af535	20469	1.0.90	Trouble organique de la personnalité
 51d68780-69a7-48ef-b0e7-86ef6e09d2e7	4753009a-bfa0-45cb-9384-9d0ed94d7b20	12391	MDS PIH_History-33	Status of marijuana use
 51d6d8f6-7af7-4fcb-a104-08f5e5cd75be	d206b0be-f2b8-47e3-a04f-7e9f5462f285	20816	1.2.30	Epaule - Droit (Radiographie)
+51db305e-c1a2-4784-ab02-a67285ce32c2	bde603d1-227a-4179-a17d-78f2bc9ad9b6	21992	1.8.91	Pediatric triage
 51df6018-93e3-4aa3-a86f-96748190a3fb	cd1983f2-e8e0-4357-8d58-cf2813cd057f	21574	1.7.51	Produit dentifrice
 51e00545-935a-4555-97ac-55abc4361d7a	84d04dac-99ff-4450-bf0b-bbfb443629f0	21951	1.8.82	Tuberculosis bacteriological confirmed
 51e13ceb-88cb-4de8-babb-fc48f3a15e4f	a53146c1-d277-4545-ac37-134cfa1591b2	9758	MDS HUM_Clinical_Concepts-241	Normal delivery imminent
@@ -40910,6 +40912,7 @@ ffffd7d3-994c-4027-a411-e4bda8736449	3cd7b0ea-26fe-102b-80cb-0017a47871b2	1171	M
 #read 590ec61c28d02eb35c0c3dae0082433134a3ca69
 #read 59212cc4959293816537b09e929c7b12a0789eb7
 #read 59a3b8a87bc1cc31b5887e93195d80f8643c9e11
+#read 59a98cfb967d25db6aa9231edfa33cd2617f49d8
 #read 59b0affd60b9ba44b3c9aa053deaf1f3b3d4723f
 #read 59e5987c0fb13247951b8ceb82b0337b3fd4e79a
 #read 59f7391554f263a4435cec761edbcd16fb76ee5a
