@@ -12488,6 +12488,7 @@
 1cd6d120-d78b-4121-a3e4-a847815f57c7	117625aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	9426	MDS HUM_Clinical_Concepts-241	Maladie hémolytique du fœtus ou du nouveau-né
 1cd75a32-271e-4866-85e8-b44711c3141f	160856aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	9073	MDS HUM_Dispensing_Concepts-46	Kantite nan pran medikaman pou chak dòz
 1cda9911-c3f4-4646-a43b-832d635510c9	3cd6c946-26fe-102b-80cb-0017a47871b2	1040	MDS Haiti_HIV-66	TR VIH
+1cdb4c8e-3155-4a8f-8c7e-6bae605d31d3	c94ba53a-b16b-4ef8-be73-c032a4ee7daf	21993	1.8.92	Hospitalisé en maladies infectieuses
 1cdce7b4-4f88-4d73-9ee1-ede3a74ddf83	e3d56c21-b705-4976-8f7b-56ddd98448ec	20527	1.0.97	Trouble de conversion avec problème d'élocution
 1cde03dc-2345-4865-baf4-94910db24498	bf997029-a496-41a2-a7e7-7981e82d2dd0	3645	MDS HUM_Clinical_Concepts-241	Agent santé communautaire (ASCP)
 1ce24769-7127-4993-a114-e8658c71aa94	7b7e56a4-edab-4689-976d-dd8547484bb3	20676	1.1.37	Queenolar
@@ -20282,6 +20283,7 @@
 5b31a8d8-2256-4e65-9822-20f2bdfd4af4	81822aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	21284	1.7.1	Perindil
 5b33fa73-9e89-456e-ace0-cb419e23f066	4663b205-e3e8-4b11-987a-0fd81dc19c40	11394	MDS Haiti_HIV-66	Abnormal lab result
 5b35ccf9-1a9f-4932-9cd4-a679e8cd3e6c	d895394b-d7ee-4fbd-89a9-79b8ca79b2a7	14652	MDS Mental_Health-86	Blocage de la pensée
+5b3a7f98-2637-458e-b1c4-ce48d7ceed0c	c94ba53a-b16b-4ef8-be73-c032a4ee7daf	21993	1.8.92	Inpatient for infectious disease
 5b3e07be-b377-46f3-9122-fd8a1c4ce60e	111103aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	7314	MDS HUM_Clinical_Concepts-241	ACV
 5b3feddf-8caf-4af7-b2c0-6a1e59e34389	81861aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	21283	1.7.1	Petróleo crudo
 5b40ed63-554f-4cc8-b129-342382b92c4c	ba5b5a7e-add3-4a1c-bbb1-e5da09e8be03	11532	MDS Haiti_HIV-66	Tuberculosis clinic when TB not confirmed
@@ -40540,6 +40542,7 @@ ffffd7d3-994c-4027-a411-e4bda8736449	3cd7b0ea-26fe-102b-80cb-0017a47871b2	1171	M
 #read 12a98390456b5421e65df47319938c0bf5692122
 #read 12ac7479906022ba78401647ffa0d1ec3b60ae54
 #read 12b0e106b475e7205238a747237a570a410be485
+#read 12c68e0a1eaad62a526e26ac0eef5979a207b6a7
 #read 12cebd0994d127d73c1b4cc0b47ba4b208d2447c
 #read 12d6dce7a8597b271179f52a23259aef94a05a71
 #read 12e9a37fd8b67bdb4d864554aa01c509f73dc5f3
