@@ -24,15 +24,12 @@ const noValue = "2";
 function dateFromString(dateString) {
     //the dateString is a string with the following format YYYY-MM-DD
     if (dateString) {
-        const returnDate = new Date();
         let yearMonthDay = dateString.split('-');
         if (yearMonthDay.length == 3) {
-            returnDate.setFullYear(yearMonthDay[0]);
-            returnDate.setMonth(+yearMonthDay[1] - 1); // the month starts from 0 for January
-            returnDate.setDate(yearMonthDay[2]);
-            returnDate.setHours(0, 0, 0);
+            // set year, month and day together: one at a time, "today" being the 29th-31st can roll into the next month
+            return new Date(+yearMonthDay[0], +yearMonthDay[1] - 1, +yearMonthDay[2]); // the month starts from 0 for January
         }
-        return returnDate;
+        return new Date();
     }
     return null;
 }
